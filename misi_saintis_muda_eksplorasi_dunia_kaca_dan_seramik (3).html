@@ -1,0 +1,2766 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Misi Saintis Muda: Eksplorasi Dunia Kaca dan Seramik</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Fredoka & Nunito -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Nunito', sans-serif;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(135deg, #38BDF8 0%, #A78BFA 50%, #F472B6 100%);
+        }
+        #game-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+        }
+        .roblox-card {
+            background: rgba(255, 255, 255, 0.97);
+            border: 4px solid #38BDF8;
+            box-shadow: 0 10px 0 rgba(30, 58, 95, 0.25), 0 20px 40px rgba(30, 58, 95, 0.3);
+            border-radius: 26px;
+        }
+        .roblox-btn {
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+            border-radius: 9999px;
+            font-family: 'Fredoka', sans-serif;
+        }
+        .roblox-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+        }
+        .roblox-btn:active {
+            transform: translateY(4px) scale(0.98);
+            box-shadow: 0 2px 0 rgba(30, 58, 95, 0.35) !important;
+        }
+        .glass-hud {
+            background: rgba(241, 245, 249, 0.94);
+            backdrop-filter: blur(10px);
+            border: 3px solid #38BDF8;
+            box-shadow: 0 6px 0 rgba(30, 58, 95, 0.2);
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #e0f2fe;
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #38BDF8;
+            border-radius: 10px;
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+        .animate-float {
+            animation: floatSlow 2.8s ease-in-out infinite;
+        }
+        @media print {
+            body * { visibility: hidden; }
+            #certificate-printable, #certificate-printable * { visibility: visible; }
+            #certificate-printable {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Game World Canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Floating World Labels Container -->
+    <div id="world-labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- Confetti Canvas -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- ==================== 1. HALAMAN PERMULAAN ==================== -->
+    <div id="start-screen" class="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-5 bg-gradient-to-br from-[#1E3A5F]/80 via-[#A78BFA]/75 to-[#F472B6]/80 backdrop-blur-sm">
+        <div class="roblox-card max-w-2xl w-full p-5 sm:p-7 text-center relative overflow-y-auto max-h-[94vh] custom-scroll">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#FBBF24] to-[#FB923C] text-[#1E3A5F] font-extrabold text-xs sm:text-sm shadow mb-3">
+                <span>🔬 SAINS TINGKATAN 4 KSSM • BAB 9 (SK 9.2: KACA &amp; SERAMIK)</span>
+            </div>
+
+            <h1 class="text-2xl sm:text-4xl font-bold text-[#1E3A5F] leading-tight mb-1">
+                MISI SAINTIS MUDA
+            </h1>
+            <p class="text-sm sm:text-lg font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-[#0284c7] via-[#7c3aed] to-[#db2777] mb-4">
+                Kompleks Makmal Futuristik Kaca &amp; Seramik
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left mb-5">
+                <div class="bg-sky-50 p-4 rounded-2xl border-2 border-[#38BDF8]">
+                    <label class="block text-xs font-extrabold text-[#1E3A5F] uppercase mb-1.5">Nama Saintis Muda:</label>
+                    <input id="player-name-input" type="text" maxlength="24" placeholder="Contoh: Aiman / Siti"
+                        class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#38BDF8] bg-white font-bold text-[#1E3A5F] focus:outline-none focus:ring-2 focus:ring-[#A78BFA] mb-3">
+
+                    <label class="block text-xs font-extrabold text-[#1E3A5F] uppercase mb-1.5">Warna Tema Sut Saintis:</label>
+                    <div class="flex gap-2.5" id="suit-color-picker">
+                        <button type="button" onclick="selectSuitColor('#38BDF8', this)" class="w-9 h-9 rounded-full bg-[#38BDF8] border-4 border-[#1E3A5F] shadow cursor-pointer"></button>
+                        <button type="button" onclick="selectSuitColor('#A78BFA', this)" class="w-9 h-9 rounded-full bg-[#A78BFA] border-2 border-white shadow cursor-pointer"></button>
+                        <button type="button" onclick="selectSuitColor('#F472B6', this)" class="w-9 h-9 rounded-full bg-[#F472B6] border-2 border-white shadow cursor-pointer"></button>
+                        <button type="button" onclick="selectSuitColor('#34D399', this)" class="w-9 h-9 rounded-full bg-[#34D399] border-2 border-white shadow cursor-pointer"></button>
+                        <button type="button" onclick="selectSuitColor('#FBBF24', this)" class="w-9 h-9 rounded-full bg-[#FBBF24] border-2 border-white shadow cursor-pointer"></button>
+                    </div>
+                </div>
+
+                <div class="bg-purple-50 p-4 rounded-2xl border-2 border-[#A78BFA]">
+                    <label class="block text-xs font-extrabold text-[#1E3A5F] uppercase mb-2">Pilih Watak Avatar:</label>
+                    <div class="grid grid-cols-3 gap-2" id="avatar-style-picker">
+                        <button type="button" onclick="selectAvatarStyle('boy', this)" class="avatar-opt p-2.5 rounded-xl bg-white border-3 border-[#1E3A5F] text-center cursor-pointer shadow-sm">
+                            <div class="text-2xl mb-1">🧑‍🔬</div>
+                            <div class="text-xs font-extrabold text-[#1E3A5F]">Lelaki</div>
+                        </button>
+                        <button type="button" onclick="selectAvatarStyle('girl', this)" class="avatar-opt p-2.5 rounded-xl bg-white border-2 border-purple-200 text-center cursor-pointer shadow-sm">
+                            <div class="text-2xl mb-1">👩‍🔬</div>
+                            <div class="text-xs font-extrabold text-[#1E3A5F]">Perempuan</div>
+                        </button>
+                        <button type="button" onclick="selectAvatarStyle('hijab', this)" class="avatar-opt p-2.5 rounded-xl bg-white border-2 border-purple-200 text-center cursor-pointer shadow-sm">
+                            <div class="text-2xl mb-1">🧕</div>
+                            <div class="text-xs font-extrabold text-[#1E3A5F]">Bertudung</div>
+                        </button>
+                    </div>
+                    <p class="text-[11px] font-bold text-purple-800 mt-2.5">
+                        Terokai <strong>8 Bilik Makmal Kaca &amp; Seramik</strong> melalui koridor futuristik untuk mengumpulkan <strong>9 Kristal Pengetahuan</strong>!
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button type="button" onclick="startGame()"
+                    class="roblox-btn w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-[#22D3EE] to-[#38BDF8] text-[#1E3A5F] font-bold text-lg shadow-[0_5px_0_#0284c7] cursor-pointer">
+                    🚀 Mulakan Pengembaraan
+                </button>
+                <button type="button" onclick="openModal('howto-modal')"
+                    class="roblox-btn w-full sm:w-auto px-6 py-3.5 bg-[#FBBF24] text-[#1E3A5F] font-bold text-base shadow-[0_5px_0_#d97706] cursor-pointer">
+                    🎮 Cara Bermain
+                </button>
+                <button type="button" onclick="openModal('audio-modal')"
+                    class="roblox-btn w-full sm:w-auto px-6 py-3.5 bg-[#F472B6] text-white font-bold text-base shadow-[0_5px_0_#be185d] cursor-pointer">
+                    🔊 Bunyi Makmal
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 2. HUD PERMAINAN UTAMA ==================== -->
+    <div id="game-hud" class="fixed inset-0 pointer-events-none z-20 hidden">
+        <!-- Atas Kiri: Profil, XP & Syiling -->
+        <div class="fixed top-3 left-3 flex flex-col gap-2 pointer-events-auto max-w-[245px]">
+            <div class="glass-hud rounded-2xl p-2.5 flex items-center gap-2.5">
+                <div id="hud-avatar-icon" class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#38BDF8] to-[#A78BFA] flex items-center justify-center text-2xl shadow">🧑‍🔬</div>
+                <div class="min-w-0 flex-1">
+                    <div id="hud-player-name" class="font-display font-bold text-sm text-[#1E3A5F] truncate">Saintis Muda</div>
+                    <div class="flex items-center gap-2 text-xs font-extrabold">
+                        <span class="text-amber-600">⭐ <span id="hud-xp">0</span> XP</span>
+                        <span class="text-emerald-600">🪙 <span id="hud-coins">0</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-hud rounded-2xl p-2.5 hidden md:block">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-extrabold text-[#1E3A5F]">📋 Panduan Misi</span>
+                    <button onclick="openModal('mission-modal')" class="text-[11px] font-extrabold text-sky-600 underline cursor-pointer">Senarai Kristal</button>
+                </div>
+                <div id="hud-active-mission" class="text-xs font-bold text-slate-700 leading-snug">
+                    Masuki Bilik 01–08 melalui pintu kaca automatik di sepanjang koridor utama.
+                </div>
+            </div>
+        </div>
+
+        <!-- Atas Tengah: Nama Bilik Semasa & Navigasi Pantas -->
+        <div class="fixed top-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 pointer-events-auto">
+            <div class="px-5 py-2 rounded-full bg-gradient-to-r from-[#1E3A5F] via-[#7c3aed] to-[#db2777] text-white font-display font-bold text-xs sm:text-sm border-3 border-[#FBBF24] shadow-lg">
+                📍 <span id="hud-zone-name">Lobi Utama Pusat Penyelidikan</span>
+            </div>
+            <div class="flex flex-wrap justify-center gap-1.5">
+                <button onclick="teleportToZone('lobby')" class="px-3 py-1 rounded-full bg-[#38BDF8] text-[#1E3A5F] text-[11px] font-extrabold shadow cursor-pointer">🏛️ Lobi</button>
+                <button onclick="teleportToZone('corridor1')" class="px-3 py-1 rounded-full bg-[#34D399] text-[#1E3A5F] text-[11px] font-extrabold shadow cursor-pointer">🧪 Bilik 01–04 (Kaca)</button>
+                <button onclick="teleportToZone('corridor2')" class="px-3 py-1 rounded-full bg-[#FB923C] text-white text-[11px] font-extrabold shadow cursor-pointer">🏺 Bilik 05–08 (Seramik &amp; Kuiz)</button>
+                <button id="hud-cert-btn" onclick="showFinalCertificate()" class="hidden px-3 py-1 rounded-full bg-[#FBBF24] text-[#1E3A5F] text-[11px] font-extrabold shadow cursor-pointer animate-bounce">🏆 Sijil</button>
+            </div>
+        </div>
+
+        <!-- Atas Kanan: Mini Map Pelan Lantai & Butang Menu -->
+        <div class="fixed top-3 right-3 flex flex-col items-end gap-2 pointer-events-auto">
+            <div class="flex items-center gap-1.5">
+                <button onclick="openModal('mission-modal')" title="Koleksi Kristal" class="w-10 h-10 rounded-full bg-[#FBBF24] text-[#1E3A5F] font-bold shadow-md border-2 border-white flex items-center justify-center cursor-pointer">💎</button>
+                <button onclick="openModal('audio-modal')" title="Tetapan Bunyi Makmal" class="w-10 h-10 rounded-full bg-[#F472B6] text-white font-bold shadow-md border-2 border-white flex items-center justify-center cursor-pointer">🔊</button>
+                <button onclick="openModal('howto-modal')" title="Cara Bermain" class="w-10 h-10 rounded-full bg-[#38BDF8] text-[#1E3A5F] font-bold shadow-md border-2 border-white flex items-center justify-center cursor-pointer">❓</button>
+            </div>
+            <div class="glass-hud rounded-2xl p-1.5 hidden sm:block">
+                <canvas id="minimap-canvas" width="136" height="164" class="rounded-xl block"></canvas>
+            </div>
+        </div>
+
+        <!-- Bawah Tengah: Bar Kemajuan Kristal & Butang Interaksi -->
+        <div class="fixed bottom-4 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2.5 pointer-events-auto w-[92%] max-w-md">
+            <button id="interact-prompt-btn" onclick="triggerNearestInteraction()"
+                class="hidden animate-float px-6 py-3 rounded-full bg-gradient-to-r from-[#FBBF24] via-[#FB923C] to-[#F472B6] text-[#1E3A5F] font-display font-bold text-sm sm:text-base border-3 border-white shadow-xl cursor-pointer">
+                ✨ Tekan [E] untuk Meneroka: <span id="interact-target-label">Objek</span>
+            </button>
+
+            <div class="glass-hud w-full rounded-full px-4 py-2 flex items-center gap-3">
+                <span class="text-xs font-extrabold text-[#1E3A5F] whitespace-nowrap">💎 <span id="hud-crystal-count">0/9</span> Kristal</span>
+                <div class="flex-1 h-3.5 bg-sky-100 rounded-full overflow-hidden border border-[#38BDF8]">
+                    <div id="hud-crystal-bar" class="h-full bg-gradient-to-r from-[#22D3EE] via-[#38BDF8] to-[#F472B6] transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kawalan Sentuh (Telefon Pintar & Tablet) -->
+        <div id="mobile-controls" class="fixed bottom-20 inset-x-4 flex justify-between items-end pointer-events-none md:hidden">
+            <div id="joystick-zone" class="w-28 h-28 rounded-full bg-white/45 border-3 border-white backdrop-blur-sm relative pointer-events-auto flex items-center justify-center">
+                <div id="joystick-knob" class="w-12 h-12 rounded-full bg-[#38BDF8] border-3 border-white shadow-lg"></div>
+            </div>
+            <div class="flex flex-col gap-2.5 pointer-events-auto">
+                <button ontouchstart="triggerNearestInteraction()" onclick="triggerNearestInteraction()" class="w-14 h-14 rounded-full bg-[#FBBF24] text-[#1E3A5F] font-display font-bold text-lg border-3 border-white shadow-lg">E</button>
+                <button ontouchstart="playerJump()" onclick="playerJump()" class="w-14 h-14 rounded-full bg-[#34D399] text-[#1E3A5F] font-display font-bold text-sm border-3 border-white shadow-lg">Lompat</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 3. MODAL PEMERIKSAAN OBJEK 360° & KUIZ BILIK ==================== -->
+    <div id="inspect-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-5 bg-slate-900/65 backdrop-blur-sm">
+        <div class="roblox-card max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+            <div id="inspect-header" class="px-5 py-3.5 bg-gradient-to-r from-[#38BDF8] to-[#A78BFA] text-white flex items-center justify-between">
+                <div>
+                    <span id="inspect-category-badge" class="px-2.5 py-0.5 rounded-full bg-white/25 text-xs font-extrabold">BILIK MAKMAL</span>
+                    <h2 id="inspect-title" class="text-xl sm:text-2xl font-bold mt-0.5">Kaca Borosilikat</h2>
+                </div>
+                <button onclick="closeInspectModal()" class="w-10 h-10 rounded-full bg-white/25 hover:bg-white/40 text-white font-bold text-lg cursor-pointer">✕</button>
+            </div>
+
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- Kiri: Paparan 3D Interaktif 360° & Nota Ringkas Saintifik -->
+                <div class="lg:col-span-5 flex flex-col gap-2.5">
+                    <div class="relative rounded-2xl overflow-hidden border-3 border-[#38BDF8] bg-gradient-to-b from-sky-100 to-purple-100 h-60 sm:h-68">
+                        <canvas id="inspect-3d-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+                        <div class="absolute top-2 left-2 px-2.5 py-1 rounded-full bg-white/90 text-[11px] font-extrabold text-[#1E3A5F]">
+                            🔄 Seret putar 360° • Skrol zum
+                        </div>
+                        <div class="absolute bottom-2 inset-x-2 flex justify-center gap-1.5">
+                            <button type="button" onclick="toggleInspectSpin()" class="px-2.5 py-1 rounded-full bg-[#1E3A5F]/90 text-white text-[10px] font-extrabold cursor-pointer">⏯️ Auto-Putar</button>
+                            <button type="button" onclick="zoomInspectViewer(-0.45)" class="px-2.5 py-1 rounded-full bg-[#38BDF8] text-[#1E3A5F] text-[10px] font-extrabold cursor-pointer">➕ Zum</button>
+                            <button type="button" onclick="zoomInspectViewer(0.45)" class="px-2.5 py-1 rounded-full bg-[#A78BFA] text-white text-[10px] font-extrabold cursor-pointer">➖ Jauh</button>
+                            <button type="button" onclick="resetInspectViewer()" class="px-2.5 py-1 rounded-full bg-[#FBBF24] text-[#1E3A5F] text-[10px] font-extrabold cursor-pointer">🎯 Reset</button>
+                        </div>
+                    </div>
+
+                    <!-- Kad Ringkasan Pemerhatian Saintifik (Teks Sahaja) -->
+                    <div class="bg-sky-50 p-3.5 rounded-2xl border-2 border-[#38BDF8]">
+                        <div class="flex items-center gap-1.5 mb-1">
+                            <span class="text-xs font-extrabold text-[#1E3A5F]">🔬 Pemerhatian Saintifik</span>
+                        </div>
+                        <p id="inspect-subtitle" class="text-xs font-bold text-slate-700 bg-white p-2.5 rounded-xl border border-sky-200 leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <!-- Kanan: Nota DSKP & Kuiz Stesen -->
+                <div class="lg:col-span-7 flex flex-col gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="bg-sky-50 p-3 rounded-2xl border-2 border-[#38BDF8]">
+                            <h3 class="text-xs font-extrabold text-sky-800 uppercase mb-1">🧪 Komposisi / Bahan Mentah</h3>
+                            <ul id="inspect-comp" class="text-xs font-bold text-[#1E3A5F] list-disc list-inside space-y-0.5"></ul>
+                        </div>
+                        <div class="bg-emerald-50 p-3 rounded-2xl border-2 border-[#34D399]">
+                            <h3 class="text-xs font-extrabold text-emerald-800 uppercase mb-1">⚡ Ciri-ciri Utama</h3>
+                            <ul id="inspect-props" class="text-xs font-bold text-[#1E3A5F] list-disc list-inside space-y-0.5"></ul>
+                        </div>
+                    </div>
+
+                    <div class="bg-amber-50 p-3 rounded-2xl border-2 border-[#FBBF24]">
+                        <h3 class="text-xs font-extrabold text-amber-800 uppercase mb-1">🏭 Contoh Aplikasi &amp; Kewajaran (DSKP 9.2.2 &amp; 9.2.3)</h3>
+                        <p id="inspect-apps" class="text-xs font-extrabold text-[#1E3A5F] mb-1"></p>
+                        <p id="inspect-justify" class="text-xs font-bold text-slate-700"></p>
+                    </div>
+
+                    <!-- Kuiz Bilik -->
+                    <div class="bg-purple-50 p-3.5 rounded-2xl border-2 border-[#A78BFA]">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-sm font-extrabold text-[#1E3A5F]">🎯 Cabaran Kristal Bilik</h3>
+                            <span id="station-quiz-badge" class="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 text-xs font-extrabold">Jawab 2 Soalan</span>
+                        </div>
+                        <div id="station-quiz-list" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 4. MODAL BILIK 06: MAKMAL EKSPERIMEN MAYA ==================== -->
+    <div id="experiment-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-5 bg-slate-900/65 backdrop-blur-sm">
+        <div class="roblox-card max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-3.5 bg-gradient-to-r from-[#22D3EE] to-[#38BDF8] text-[#1E3A5F] flex items-center justify-between">
+                <h2 class="text-xl font-bold">🔬 Bilik 06: Makmal Eksperimen Maya (Simulasi)</h2>
+                <button onclick="closeModal('experiment-modal')" class="w-9 h-9 rounded-full bg-white/70 font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll">
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <button onclick="switchExperimentTab(1)" id="exp-tab-1" class="px-3.5 py-2 rounded-full bg-[#1E3A5F] text-white text-xs font-extrabold cursor-pointer">1. Kejutan Haba Kaca</button>
+                    <button onclick="switchExperimentTab(2)" id="exp-tab-2" class="px-3.5 py-2 rounded-full bg-sky-100 text-[#1E3A5F] text-xs font-extrabold cursor-pointer">2. Pembiasan Prisma</button>
+                    <button onclick="switchExperimentTab(3)" id="exp-tab-3" class="px-3.5 py-2 rounded-full bg-sky-100 text-[#1E3A5F] text-xs font-extrabold cursor-pointer">3. Penghasilan Seramik</button>
+                    <button onclick="switchExperimentTab(4)" id="exp-tab-4" class="px-3.5 py-2 rounded-full bg-sky-100 text-[#1E3A5F] text-xs font-extrabold cursor-pointer">4. Pemilihan Bahan</button>
+                </div>
+
+                <div id="experiment-content" class="bg-sky-50 p-4 rounded-2xl border-2 border-[#38BDF8]"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 5. MODAL BILIK 08: ARENA KUIZ (15 SOALAN) ==================== -->
+    <div id="quiz-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-5 bg-slate-900/65 backdrop-blur-sm">
+        <div class="roblox-card max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-3.5 bg-gradient-to-r from-[#A78BFA] via-[#F472B6] to-[#FBBF24] text-[#1E3A5F] flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-extrabold uppercase">Bilik 08 • Arena Cabaran Saintis</span>
+                    <h2 class="text-xl font-bold">Kuiz Akhir (15 Soalan • 150 Markah)</h2>
+                </div>
+                <button onclick="closeModal('quiz-modal')" class="w-9 h-9 rounded-full bg-white/70 font-bold cursor-pointer">✕</button>
+            </div>
+
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll">
+                <div class="flex items-center justify-between text-xs font-extrabold text-[#1E3A5F] mb-2">
+                    <span id="quiz-progress-label">Soalan 1 / 15</span>
+                    <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800">Markah: <span id="quiz-score-label">0</span> / 150</span>
+                </div>
+                <div class="w-full h-3 bg-purple-100 rounded-full overflow-hidden mb-4">
+                    <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-[#38BDF8] to-[#F472B6] transition-all" style="width: 6.6%"></div>
+                </div>
+
+                <div class="bg-gradient-to-br from-sky-50 to-purple-50 p-4 rounded-2xl border-2 border-[#A78BFA] mb-3">
+                    <span id="quiz-topic-tag" class="inline-block px-2.5 py-0.5 rounded-full bg-[#38BDF8] text-[#1E3A5F] text-[11px] font-extrabold mb-1.5">DSKP 9.2.1</span>
+                    <p id="quiz-question-text" class="text-sm sm:text-base font-extrabold text-[#1E3A5F]"></p>
+                </div>
+
+                <div id="quiz-options-container" class="space-y-2.5 mb-3"></div>
+
+                <div id="quiz-feedback" class="hidden p-3.5 rounded-2xl border-2 text-xs sm:text-sm font-bold mb-3"></div>
+
+                <div class="flex justify-end">
+                    <button id="quiz-next-btn" onclick="nextFinalQuestion()" class="hidden roblox-btn px-6 py-2.5 bg-gradient-to-r from-[#22D3EE] to-[#38BDF8] text-[#1E3A5F] font-bold text-sm shadow-[0_4px_0_#0284c7] cursor-pointer">
+                        Soalan Seterusnya ➔
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 6. MODAL KEPUTUSAN & SIJIL DIGITAL ==================== -->
+    <div id="result-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-slate-900/75 backdrop-blur-sm">
+        <div class="roblox-card max-w-2xl w-full max-h-[94vh] overflow-y-auto custom-scroll p-5 sm:p-6 text-center">
+            <div id="certificate-printable" class="p-5 sm:p-6 rounded-3xl border-4 border-[#FBBF24] bg-gradient-to-br from-sky-50 via-white to-pink-50 mb-4">
+                <div class="text-3xl mb-1">🏆🎖️🔬</div>
+                <div class="text-xs font-extrabold tracking-widest text-purple-700 uppercase">Sijil Pencapaian Digital • Sains Tingkatan 4 KSSM</div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-[#1E3A5F] mt-1">MISI SAINTIS MUDA</h2>
+                <p class="text-xs font-bold text-slate-600 mb-3">Bab 9: Kimia Industri (Standard Kandungan 9.2: Kaca dan Seramik)</p>
+
+                <p class="text-xs font-bold text-slate-500">Dengan ini diperakui bahawa</p>
+                <div id="cert-student-name" class="text-2xl font-display font-bold text-[#0284c7] my-1 underline decoration-[#FBBF24] decoration-4">Saintis Muda</div>
+                <p class="text-xs font-bold text-slate-600 mb-3">telah berjaya menamatkan penerokaan kompleks makmal maya dengan gelaran:</p>
+
+                <div id="cert-rank-badge" class="inline-block px-5 py-2 rounded-full bg-gradient-to-r from-[#FBBF24] to-[#FB923C] text-[#1E3A5F] font-display font-bold text-base sm:text-lg shadow mb-4">
+                    Saintis Muda Cemerlang
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center mb-3">
+                    <div class="bg-white p-2.5 rounded-2xl border-2 border-[#38BDF8]">
+                        <div class="text-[11px] font-bold text-slate-500">Markah Kuiz</div>
+                        <div id="cert-score" class="text-base font-extrabold text-[#1E3A5F]">150 / 150</div>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-2xl border-2 border-[#A78BFA]">
+                        <div class="text-[11px] font-bold text-slate-500">Penguasaan</div>
+                        <div id="cert-percent" class="text-base font-extrabold text-purple-700">100%</div>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-2xl border-2 border-[#34D399]">
+                        <div class="text-[11px] font-bold text-slate-500">Kristal</div>
+                        <div id="cert-crystals" class="text-base font-extrabold text-emerald-700">9 / 9</div>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-2xl border-2 border-[#F472B6]">
+                        <div class="text-[11px] font-bold text-slate-500">Tarikh</div>
+                        <div id="cert-date" class="text-xs font-extrabold text-pink-700 mt-1">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-2.5">
+                <button onclick="window.print()" class="roblox-btn px-5 py-2.5 bg-[#FBBF24] text-[#1E3A5F] font-bold text-sm shadow-[0_4px_0_#d97706] cursor-pointer">🖨️ Cetak Sijil</button>
+                <button onclick="closeModal('result-modal')" class="roblox-btn px-5 py-2.5 bg-[#38BDF8] text-[#1E3A5F] font-bold text-sm shadow-[0_4px_0_#0284c7] cursor-pointer">🧭 Terokai Makmal Semula</button>
+                <button onclick="resetFullGame()" class="roblox-btn px-5 py-2.5 bg-[#F472B6] text-white font-bold text-sm shadow-[0_4px_0_#be185d] cursor-pointer">🔄 Main Semula</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 7. MODAL CARA BERMAIN, BUNYI MAKMAL & MISI ==================== -->
+    <div id="howto-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm">
+        <div class="roblox-card max-w-lg w-full p-5">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xl font-bold text-[#1E3A5F]">🎮 Cara Bermain &amp; Pelan Makmal</h3>
+                <button onclick="closeModal('howto-modal')" class="w-8 h-8 rounded-full bg-slate-200 font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-2.5 text-xs sm:text-sm font-bold text-slate-700">
+                <div class="p-3 rounded-2xl bg-sky-50 border-2 border-[#38BDF8]">
+                    <div class="font-extrabold text-[#1E3A5F] mb-1">💻 Kawalan Komputer:</div>
+                    <p>• <strong>W, A, S, D</strong> atau <strong>Kekunci Anak Panah</strong> untuk bergerak.</p>
+                    <p>• <strong>Seret Tetikus</strong> untuk memutar kamera orang ketiga.</p>
+                    <p>• <strong>Spacebar</strong> untuk melompat &amp; <strong>Kekunci E</strong> (atau klik objek) untuk meneroka.</p>
+                </div>
+                <div class="p-3 rounded-2xl bg-purple-50 border-2 border-[#A78BFA]">
+                    <div class="font-extrabold text-[#1E3A5F] mb-1">🏛️ Seni Bina Kompleks Makmal:</div>
+                    <p>• Mulakan dari <strong>Lobi Utama</strong> dan berjalan melalui <strong>Koridor Utama</strong> berdinding kaca.</p>
+                    <p>• Hampiri <strong>pintu kaca automatik</strong> di kiri dan kanan koridor untuk memasuki <strong>Bilik 01 hingga Bilik 08</strong>!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="audio-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm">
+        <div class="roblox-card max-w-md w-full p-5">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xl font-bold text-[#1E3A5F]">🔊 Kawalan Bunyi Suasana Makmal</h3>
+                <button onclick="closeModal('audio-modal')" class="w-8 h-8 rounded-full bg-slate-200 font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-3 text-xs font-bold text-slate-700">
+                <div class="p-3 rounded-2xl bg-sky-50 border-2 border-[#38BDF8]">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[#1E3A5F] font-extrabold">🌬️ Bunyi Persekitaran &amp; Pengudaraan Makmal</span>
+                        <span id="ambient-vol-label" class="text-sky-700 font-extrabold">45%</span>
+                    </div>
+                    <input id="ambient-vol-slider" type="range" min="0" max="100" value="45" oninput="setAmbientVolume(this.value)"
+                        class="w-full accent-[#38BDF8] cursor-pointer">
+                </div>
+
+                <div class="p-3 rounded-2xl bg-purple-50 border-2 border-[#A78BFA]">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[#1E3A5F] font-extrabold">🎛️ Kesan Bunyi Interaksi (Pintu, Tapak Kaki, Kristal)</span>
+                        <span id="sfx-vol-label" class="text-purple-700 font-extrabold">75%</span>
+                    </div>
+                    <input id="sfx-vol-slider" type="range" min="0" max="100" value="75" oninput="setSfxVolume(this.value)"
+                        class="w-full accent-[#A78BFA] cursor-pointer">
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                    <button id="mute-all-btn" onclick="toggleMuteAll()" class="px-4 py-2 rounded-full bg-[#34D399] text-[#1E3A5F] font-extrabold cursor-pointer">
+                        🔊 Audio Aktif (Klik untuk Senyap)
+                    </button>
+                    <button onclick="playLabSfx('crystal')" class="px-4 py-2 rounded-full bg-[#FBBF24] text-[#1E3A5F] font-extrabold cursor-pointer">
+                        🔔 Uji Bunyi
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mission-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm">
+        <div class="roblox-card max-w-lg w-full p-5 max-h-[85vh] overflow-y-auto custom-scroll">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xl font-bold text-[#1E3A5F]">💎 Koleksi 9 Kristal Makmal Sains</h3>
+                <button onclick="closeModal('mission-modal')" class="w-8 h-8 rounded-full bg-slate-200 font-bold cursor-pointer">✕</button>
+            </div>
+            <div id="crystal-grid-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. KANDUNGAN KURIKULUM DSKP SAINS TINGKATAN 4 KSSM (BAB 9, SK 9.2)
+        // =========================================================================
+        const CRYSTAL_NAMES = [
+            "Kristal Bilik 01: Kaca Silika Terlakur",
+            "Kristal Bilik 02: Kaca Soda Kapur",
+            "Kristal Bilik 03: Kaca Borosilikat",
+            "Kristal Bilik 04: Kaca Plumbum",
+            "Kristal Bilik 05A: Pinggan Mangkuk Seramik",
+            "Kristal Bilik 05B: Gigi Palsu Seramik",
+            "Kristal Bilik 07A: Jubin Seramik",
+            "Kristal Bilik 07B: Pasu Bunga Seramik",
+            "Kristal Bilik 06: Eksperimen Maya"
+        ];
+
+        const LEARNING_STATIONS = {
+            fused_silica: {
+                key: "fused_silica",
+                crystalIndex: 0,
+                category: "BILIK 01 • MAKMAL KACA SILIKA TERLAKUR",
+                title: "Kaca Silika Terlakur",
+                headerGrad: "from-[#0284c7] to-[#22D3EE]",
+                modelType: "telescope",
+                comp: ["Silika (silikon dioksida) tulen sahaja"],
+                props: ["Takat lebur yang sangat tinggi", "Tahan terhadap haba", "Lengai terhadap bahan kimia"],
+                apps: "Teleskop, kanta optik dan tiub kuarza berketepatan tinggi.",
+                justify: "Kaca silika terlakur sangat tahan terhadap haba serta tidak mudah mengecut atau mengembang apabila suhu berubah, menjadikannya amat sesuai untuk kanta teleskop.",
+                speech: "Teleskop dan kanta optik di Bilik 01 diperbuat daripada kaca silika terlakur (silika tulen). Sifatnya yang sangat tahan haba dan lengai terhadap bahan kimia mengekalkan ketepatan optik.",
+                quiz: [
+                    {
+                        q: "Apakah bahan utama yang membentuk kaca silika terlakur?",
+                        options: ["Silika tulen", "Silika dan plumbum(II) oksida", "Tanah liat aluminium silikat", "Silika, natrium karbonat dan kalsium karbonat"],
+                        ans: 0,
+                        exp: "Kaca silika terlakur dihasilkan daripada pemanasan silika tulen pada suhu tinggi."
+                    },
+                    {
+                        q: "Mengapakah kaca silika terlakur sesuai digunakan untuk membuat kanta teleskop?",
+                        options: ["Tahan haba dan lengai terhadap bahan kimia", "Mempunyai takat lebur yang paling rendah", "Mudah dibentuk menjadi botol minuman", "Mempunyai ketumpatan yang sangat tinggi"],
+                        ans: 0,
+                        exp: "Kestabilan terhadap haba dan kelengaian kimia memastikan kanta optik tidak berubah bentuk."
+                    }
+                ]
+            },
+            soda_lime: {
+                key: "soda_lime",
+                crystalIndex: 1,
+                category: "BILIK 02 • MAKMAL KACA SODA KAPUR",
+                title: "Kaca Soda Kapur",
+                headerGrad: "from-[#34D399] to-[#FBBF24]",
+                modelType: "bottle_bulb",
+                comp: ["Silika", "Kalsium karbonat (batu kapur)", "Natrium karbonat (soda)"],
+                props: ["Takat lebur yang rendah berbanding kaca silika terlakur", "Mudah dibentuk menjadi pelbagai rupa", "Kurang tahan terhadap kejutan haba"],
+                apps: "Botol kaca, balang makanan, cermin tingkap dan mentol lampu.",
+                justify: "Takat leburnya yang rendah membolehkan kaca soda kapur dileburkan dan dibentuk dengan mudah secara besar-besaran pada kos yang menjimatkan.",
+                speech: "Botol kaca, balang makanan, tingkap dan mentol lampu di Bilik 02 diperbuat daripada kaca soda kapur (silika, kalsium karbonat dan natrium karbonat) yang bertakat lebur rendah serta mudah dibentuk.",
+                quiz: [
+                    {
+                        q: "Apakah tiga bahan mentah yang digunakan untuk menghasilkan kaca soda kapur?",
+                        options: ["Silika, kalsium karbonat dan natrium karbonat", "Silika dan boron oksida sahaja", "Silika dan plumbum(II) oksida", "Aluminium silikat dan kaolin"],
+                        ans: 0,
+                        exp: "Kaca soda kapur diperbuat daripada campuran silika, kalsium karbonat dan natrium karbonat."
+                    },
+                    {
+                        q: "Ciri utama manakah yang menyebabkan kaca soda kapur sesuai untuk membuat botol dan tingkap?",
+                        options: ["Takat lebur yang rendah dan mudah dibentuk", "Tahan kejutan haba melampau", "Indeks biasan cahaya yang paling tinggi", "Konduktor elektrik yang baik"],
+                        ans: 0,
+                        exp: "Takat lebur rendah memudahkan kaca soda kapur dibentuk menjadi bekas harian."
+                    }
+                ]
+            },
+            borosilicate: {
+                key: "borosilicate",
+                crystalIndex: 2,
+                category: "BILIK 03 • MAKMAL KACA BOROSILIKAT",
+                title: "Kaca Borosilikat",
+                headerGrad: "from-[#A78BFA] to-[#F472B6]",
+                modelType: "beaker_flask",
+                comp: ["Silika", "Boron oksida", "Natrium oksida", "Aluminium oksida"],
+                props: ["Sangat tahan terhadap haba dan kejutan haba", "Lengai dan tahan terhadap bahan kimia", "Tidak mudah retak apabila dipanaskan"],
+                apps: "Radas makmal seperti bikar, kelalang kon, tabung uji serta peralatan memasak kaca.",
+                justify: "Ketahanan tinggi terhadap haba dan bahan kimia mengelakkan bikar atau kelalang daripada pecah semasa pemanasan bahan kimia di makmal.",
+                speech: "Radas kimia seperti bikar, kelalang kon dan tabung uji di Bilik 03 diperbuat daripada kaca borosilikat (silika, boron oksida, natrium oksida dan aluminium oksida) yang sangat tahan haba serta bahan kimia.",
+                quiz: [
+                    {
+                        q: "Apakah bahan tambahan yang memberikan ketahanan haba yang tinggi kepada kaca borosilikat?",
+                        options: ["Boron oksida", "Plumbum(II) oksida", "Kalsium karbonat", "Kuprum(II) oksida"],
+                        ans: 0,
+                        exp: "Kehadiran boron oksida menjadikan kaca borosilikat sangat tahan terhadap perubahan suhu."
+                    },
+                    {
+                        q: "Antara berikut, produk manakah paling sesuai diperbuat daripada kaca borosilikat?",
+                        options: ["Bikar dan kelalang kon makmal", "Prisma kristal candelier", "Jubin lantai bilik air", "Gigi palsu seramik"],
+                        ans: 0,
+                        exp: "Radas makmal memerlukan kaca yang tahan pemanasan terus dan tindak balas bahan kimia."
+                    }
+                ]
+            },
+            lead_glass: {
+                key: "lead_glass",
+                crystalIndex: 3,
+                category: "BILIK 04 • MAKMAL KACA PLUMBUM",
+                title: "Kaca Plumbum",
+                headerGrad: "from-[#FBBF24] to-[#7c3aed]",
+                modelType: "prism_goblet",
+                comp: ["Silika", "Plumbum(II) oksida", "Natrium oksida"],
+                props: ["Takat lebur yang rendah", "Indeks biasan cahaya yang tinggi", "Kelihatan berkilau dan lut sinar"],
+                apps: "Prisma kaca, gelas kristal, candelier dan barangan hiasan kristal.",
+                justify: "Indeks biasan yang tinggi membolehkan kaca plumbum membiaskan cahaya putih kepada spektrum warna serta kelihatan berkilau seperti berlian.",
+                speech: "Prisma kaca segi tiga dan gelas kristal di Bilik 04 diperbuat daripada kaca plumbum (silika, plumbum(II) oksida dan natrium oksida). Indeks biasannya yang tinggi menghasilkan kilauan serta spektrum pelangi.",
+                quiz: [
+                    {
+                        q: "Apakah ciri optik istimewa yang dimiliki oleh kaca plumbum?",
+                        options: ["Indeks biasan cahaya yang tinggi", "Tidak telus cahaya", "Takat lebur tertinggi antara semua kaca", "Sangat ringan dan lembut"],
+                        ans: 0,
+                        exp: "Indeks biasan tinggi menjadikan kaca plumbum berkilau dan sesuai dijadikan prisma."
+                    },
+                    {
+                        q: "Sebatian logam manakah yang terkandung dalam kaca plumbum?",
+                        options: ["Plumbum(II) oksida", "Magnesium oksida", "Ferum(III) oksida", "Zink karbonat"],
+                        ans: 0,
+                        exp: "Plumbum(II) oksida menggantikan kalsium karbonat untuk menghasilkan kaca kristal berkilau."
+                    }
+                ]
+            },
+            ceramic_tableware: {
+                key: "ceramic_tableware",
+                crystalIndex: 4,
+                category: "BILIK 05 • MAKMAL SERAMIK (PINGGAN MANGKUK)",
+                title: "Pinggan Mangkuk Seramik",
+                headerGrad: "from-[#FB923C] to-[#F472B6]",
+                modelType: "tableware",
+                comp: ["Tanah liat (mengandungi aluminium silikat sebagai komponen utama)"],
+                props: ["Tahan haba yang tinggi", "Lengai terhadap bahan kimia dan tidak berkarat", "Keras tetapi rapuh"],
+                apps: "Pinggan makan, mangkuk sup, cawan dan teko porselin.",
+                justify: "Seramik tahan haba makanan panas dan lengai terhadap asid atau bahan kimia dalam makanan, menjadikannya selamat serta tahan lama.",
+                speech: "Seramik tradisional diperbuat daripada tanah liat yang mengandungi aluminium silikat. Pinggan mangkuk seramik sesuai digunakan untuk hidangan panas kerana sifatnya yang tahan haba dan lengai terhadap bahan kimia.",
+                quiz: [
+                    {
+                        q: "Apakah komponen utama yang terdapat dalam tanah liat untuk menghasilkan seramik tradisional?",
+                        options: ["Aluminium silikat", "Silikon karbida", "Plumbum(II) oksida", "Natrium klorida"],
+                        ans: 0,
+                        exp: "Tanah liat kaya dengan aluminium silikat yang dibakar pada suhu tinggi untuk membentuk seramik."
+                    },
+                    {
+                        q: "Mengapakah mangkuk sup seramik selamat digunakan untuk makanan panas dan berasid?",
+                        options: ["Tahan haba dan lengai terhadap bahan kimia", "Bersifat kenyal dan mudah dilentur", "Mengkonduksikan haba dengan sangat pantas", "Larut sedikit dalam air panas"],
+                        ans: 0,
+                        exp: "Kelengaian kimia memastikan tiada tindak balas berlaku antara mangkuk dengan makanan."
+                    }
+                ]
+            },
+            ceramic_dentures: {
+                key: "ceramic_dentures",
+                crystalIndex: 5,
+                category: "BILIK 05 • MAKMAL SERAMIK (GIGI PALSU)",
+                title: "Gigi Palsu Seramik",
+                headerGrad: "from-[#F472B6] to-[#A78BFA]",
+                modelType: "dentures",
+                comp: ["Seramik (aluminium silikat / seramik termaju untuk bahagian mahkota gigi)"],
+                props: ["Sangat keras dan kuat menahan tekanan kunyahan", "Lengai terhadap bahan kimia dalam air liur dan makanan", "Tidak berkarat"],
+                apps: "Komponen mahkota gigi palsu dan implan pergigian.",
+                justify: "Gigi palsu perlu mengunyah makanan keras tanpa haus atau bertindak balas dengan bahan kimia di dalam mulut, dan seramik memenuhi semua ciri tersebut.",
+                speech: "Seramik digunakan untuk menghasilkan komponen gigi palsu kerana sifatnya yang keras, kuat dan lengai terhadap bahan kimia di dalam rongga mulut, manakala tapak gusi menggunakan bahan polimer yang sesuai.",
+                quiz: [
+                    {
+                        q: "Mengapakah seramik dipilih untuk membuat bahagian mahkota gigi palsu?",
+                        options: ["Keras, kuat dan lengai terhadap bahan kimia", "Lembut seperti tisu gusi", "Mudah melebur pada suhu badan", "Boleh berkarat untuk membunuh bakteria"],
+                        ans: 0,
+                        exp: "Kekerasan dan kelengaian kimia menjadikan gigi seramik tahan lasak di dalam mulut."
+                    },
+                    {
+                        q: "Adakah seramik bersifat lengai terhadap bahan kimia di dalam rongga mulut?",
+                        options: ["Ya, seramik tidak bertindak balas dengan asid makanan", "Tidak, seramik mudah terkakis oleh air liur", "Tidak, seramik bertindak balas dengan air", "Ya, tetapi hanya pada suhu beku"],
+                        ans: 0,
+                        exp: "Seramik bersifat lengai secara kimia dan tidak terkakis."
+                    }
+                ]
+            },
+            ceramic_tiles: {
+                key: "ceramic_tiles",
+                crystalIndex: 6,
+                category: "BILIK 07 • GALERI APLIKASI (JUBIN SERAMIK)",
+                title: "Jubin Seramik",
+                headerGrad: "from-[#22D3EE] to-[#34D399]",
+                modelType: "tiles",
+                comp: ["Tanah liat (aluminium silikat) dengan lapisan licau berkilat"],
+                props: ["Keras dan tahan tekanan mampatan tinggi", "Permukaan berkilau, kalis air dan mudah dibersihkan", "Penebat haba yang baik"],
+                apps: "Jubin lantai ruang tamu, jubin dinding dapur dan bilik air.",
+                justify: "Permukaan jubin seramik yang berkilau dan keras menjadikan lantai rumah kelihatan bersih, cantik serta tahan dipijak setiap hari.",
+                speech: "Jubin seramik mempunyai permukaan berkilau yang menjadikan lantai dan dinding kelihatan bersih serta cantik, di samping sifatnya yang keras, tahan tekanan mampatan dan kalis air.",
+                quiz: [
+                    {
+                        q: "Apakah kelebihan utama penggunaan jubin seramik pada lantai dan dinding rumah?",
+                        options: ["Permukaan berkilau, keras dan mudah dibersihkan", "Mudah menyerap air dan minyak", "Permukaan lembut seperti permaidani", "Mengkonduksikan elektrik ke seluruh lantai"],
+                        ans: 0,
+                        exp: "Kemasan berkilau menjadikan jubin seramik cantik, bersih dan tahan lasak."
+                    },
+                    {
+                        q: "Antara berikut, yang manakah merupakan sifat umum bagi seramik?",
+                        options: ["Penebat haba dan elektrik yang baik", "Konduktor elektrik yang baik", "Mulur dan boleh ditempa", "Takat lebur yang sangat rendah"],
+                        ans: 0,
+                        exp: "Seramik ialah penebat haba dan elektrik yang baik serta mempunyai takat lebur tinggi."
+                    }
+                ]
+            },
+            ceramic_pots: {
+                key: "ceramic_pots",
+                crystalIndex: 7,
+                category: "BILIK 07 • GALERI APLIKASI (PASU BUNGA)",
+                title: "Pasu Bunga Seramik",
+                headerGrad: "from-[#34D399] to-[#FBBF24]",
+                modelType: "flowerpot",
+                comp: ["Tanah liat (aluminium silikat) yang dibakar pada suhu tinggi"],
+                props: ["Keras dan kuat menampung tanah serta pokok", "Tahan terhadap perubahan cuaca dan haba matahari", "Tidak berkarat atau mereput"],
+                apps: "Pasu bunga tanah liat dan pasu hiasan seramik berlicau.",
+                justify: "Seramik sesuai dijadikan pasu bunga kerana sifatnya yang keras, kuat menampung beban tanah serta tahan panas hujan di luar rumah.",
+                speech: "Pasu bunga seramik dihasilkan melalui pembentukan tanah liat dan pembakaran pada suhu tinggi. Sifatnya yang keras, kuat dan tidak berkarat menjadikannya tahan lama di luar rumah.",
+                quiz: [
+                    {
+                        q: "Mengapakah seramik sesuai digunakan untuk menghasilkan pasu bunga?",
+                        options: ["Keras, kuat dan tidak berkarat", "Sangat ringan seperti kertas", "Mudah melentur apabila akar membesar", "Larut dalam air siraman"],
+                        ans: 0,
+                        exp: "Kekuatan dan ketahanan terhadap persekitaran menjadikan seramik sesuai untuk pasu."
+                    },
+                    {
+                        q: "Bagaimanakah bahan seramik dihasilkan daripada tanah liat?",
+                        options: ["Melalui proses pembentukan dan pemanasan pada suhu tinggi", "Dengan menyejukkan logam lebur", "Dengan mencampurkan plastik dan pasir", "Dengan membekukan larutan garam"],
+                        ans: 0,
+                        exp: "Seramik ialah pepejal bukan organik bukan logam yang dibakar pada suhu tinggi."
+                    }
+                ]
+            }
+        };
+
+        const FINAL_QUIZ_QUESTIONS = [
+            { topic: "DSKP 9.2.1 • Komposisi", q: "Apakah komponen utama yang membentuk kaca silika terlakur?", options: ["Silika tulen", "Silika dan plumbum(II) oksida", "Aluminium silikat", "Natrium karbonat dan batu kapur"], ans: 0, exp: "Kaca silika terlakur terdiri daripada silika tulen tanpa bahan tambahan lain." },
+            { topic: "DSKP 9.2.1 • Komposisi", q: "Kaca soda kapur dihasilkan dengan memanaskan silika bersama dua bahan lain, iaitu...", options: ["Kalsium karbonat dan natrium karbonat", "Boron oksida dan aluminium oksida", "Plumbum(II) oksida dan kalium oksida", "Tanah liat dan kaolin"], ans: 0, exp: "Bahan mentah kaca soda kapur ialah silika, kalsium karbonat dan natrium karbonat." },
+            { topic: "DSKP 9.2.1 • Komposisi", q: "Antara berikut, sebatian manakah wujud dalam kaca borosilikat tetapi TIADA dalam kaca soda kapur?", options: ["Boron oksida", "Silika", "Natrium oksida", "Kalsium oksida"], ans: 0, exp: "Boron oksida memberikan ketahanan haba yang tinggi kepada kaca borosilikat." },
+            { topic: "DSKP 9.2.1 • Komposisi", q: "Apakah tiga komponen utama kaca plumbum berdasarkan buku teks Sains Tingkatan 4 KSSM?", options: ["Silika, plumbum(II) oksida dan natrium oksida", "Silika, boron oksida dan kalsium karbonat", "Silika dan aluminium silikat sahaja", "Plumbum(II) oksida dan tanah liat"], ans: 0, exp: "Kaca plumbum mengandungi silika, plumbum(II) oksida dan natrium oksida." },
+            { topic: "DSKP 9.2.1 • Komposisi", q: "Seramik tradisional diperbuat daripada tanah liat yang mengandungi komponen utama iaitu...", options: ["Aluminium silikat", "Silikon dioksida tulen", "Plumbum(II) karbonat", "Natrium silikat"], ans: 0, exp: "Tanah liat mengandungi aluminium silikat sebagai komponen utama seramik." },
+            { topic: "DSKP 9.2.2 • Aplikasi", q: "Seorang saintis memerlukan bikar untuk memanaskan larutan kimia di atas penunu Bunsen. Jenis kaca manakah paling sesuai?", options: ["Kaca borosilikat", "Kaca soda kapur", "Kaca plumbum", "Kaca berwarna biasa"], ans: 0, exp: "Kaca borosilikat sangat tahan terhadap haba dan tindak balas bahan kimia." },
+            { topic: "DSKP 9.2.2 • Aplikasi", q: "Jenis kaca manakah yang lazim digunakan untuk menghasilkan botol minuman, balang jem dan cermin tingkap?", options: ["Kaca soda kapur", "Kaca silika terlakur", "Kaca borosilikat", "Kaca plumbum"], ans: 0, exp: "Kaca soda kapur murah, mudah dibentuk dan digunakan secara meluas untuk bekas harian." },
+            { topic: "DSKP 9.2.2 • Aplikasi", q: "Kanta teleskop astronomi berketepatan tinggi diperbuat daripada...", options: ["Kaca silika terlakur", "Kaca soda kapur", "Seramik tanah liat", "Kaca plumbum"], ans: 0, exp: "Kaca silika terlakur tahan perubahan suhu serta lengai terhadap bahan kimia." },
+            { topic: "DSKP 9.2.2 • Aplikasi", q: "Prisma segi tiga yang digunakan dalam eksperimen pembiasan cahaya putih diperbuat daripada...", options: ["Kaca plumbum", "Kaca soda kapur", "Seramik porselin", "Kaca borosilikat"], ans: 0, exp: "Indeks biasan kaca plumbum yang tinggi menghasilkan penyebaran spektrum warna yang jelas." },
+            { topic: "DSKP 9.2.2 • Aplikasi", q: "Antara berikut, yang manakah merupakan aplikasi bahan seramik dalam bidang perubatan dan pergigian?", options: ["Gigi palsu", "Kanta teleskop", "Kelalang kon", "Tingkap lut sinar"], ans: 0, exp: "Seramik digunakan dalam pembuatan komponen gigi palsu kerana keras dan lengai." },
+            { topic: "DSKP 9.2.3 • Kewajaran", q: "Mengapakah kaca soda kapur mudah dibentuk menjadi pelbagai jenis botol dan bekas?", options: ["Mempunyai takat lebur yang rendah", "Mempunyai indeks biasan tertinggi", "Mengandungi aluminium silikat", "Tahan kejutan haba melampau"], ans: 0, exp: "Takat lebur yang rendah memudahkan proses peleburan dan pembentukan kaca soda kapur." },
+            { topic: "DSKP 9.2.3 • Kewajaran", q: "Mengapakah seramik sesuai digunakan untuk membuat komponen mahkota gigi palsu?", options: ["Keras, kuat dan lengai terhadap bahan kimia", "Lembut dan mudah dibentuk dengan jari", "Mengkonduksikan elektrik dengan baik", "Mempunyai takat lebur yang rendah"], ans: 0, exp: "Sifat keras, kuat dan lengai memastikan gigi palsu tahan lama dan selamat di dalam mulut." },
+            { topic: "DSKP 9.2.3 • Kewajaran", q: "Mengapakah mangkuk sup seramik lebih sesuai digunakan untuk menghidangkan sup panas berbanding mangkuk plastik nipis?", options: ["Seramik tahan haba dan penebat haba yang baik", "Seramik mudah melebur apabila terkena sup", "Seramik mengkonduksikan haba dengan sangat cepat", "Seramik bersifat kenyal dan lembut"], ans: 0, exp: "Seramik tahan suhu tinggi serta mengekalkan kepanasan makanan dengan selamat." },
+            { topic: "DSKP 9.2.3 • Kewajaran", q: "Jubin seramik menjadi pilihan utama untuk lantai ruang tamu dan dapur kerana...", options: ["Permukaan berkilau, keras dan menjadikan lantai kelihatan bersih", "Mudah berkarat apabila terkena air", "Sifatnya yang rapuh apabila dipijak", "Mudah menyerap kotoran"], ans: 0, exp: "Kemasan berkilau dan kekerasan jubin seramik menjadikannya cantik dan tahan lasak." },
+            { topic: "DSKP 9.2.3 • KBAT", q: "Puan Aminah menuang air mendidih secara tiba-tiba ke dalam balang kaca soda kapur yang sejuk lalu balang itu retak. Apakah jenis kaca yang sepatutnya digunakan untuk bekas tahan haba?", options: ["Kaca borosilikat", "Kaca plumbum", "Kaca soda kapur tebal", "Kaca tingkap biasa"], ans: 0, exp: "Kaca borosilikat sangat tahan terhadap perubahan suhu mendadak (kejutan haba)." }
+        ];
+
+        // =========================================================================
+        // 2. SISTEM BUNYI SUASANA MAKMAL MAYA (WEB AUDIO API - TIADA SUARA MANUSIA)
+        // =========================================================================
+        let gameState = {
+            started: false,
+            playerName: "Saintis Muda",
+            avatarStyle: "boy",
+            suitColor: "#38BDF8",
+            xp: 0,
+            coins: 0,
+            crystals: new Array(9).fill(false),
+            muted: false,
+            ambientVol: 0.45,
+            sfxVol: 0.75
+        };
+
+        let currentInspectKey = null;
+        let stationAnswered = [false, false];
+        let sharedAudioCtx = null;
+        let ambientGainNode = null;
+        let ambientStarted = false;
+        let lastStepTime = 0;
+
+        function ensureAudioUnlocked() {
+            try {
+                if (!sharedAudioCtx) {
+                    sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (sharedAudioCtx.state === 'suspended') {
+                    sharedAudioCtx.resume();
+                }
+                if (!ambientStarted) {
+                    startLabAmbientSoundscape();
+                }
+            } catch (e) {}
+        }
+
+        // Penjana Bunyi Latar Makmal Futuristik & Sistem Pengudaraan Lembut
+        function startLabAmbientSoundscape() {
+            if (!sharedAudioCtx || ambientStarted) return;
+            ambientStarted = true;
+            try {
+                ambientGainNode = sharedAudioCtx.createGain();
+                ambientGainNode.gain.value = gameState.muted ? 0 : gameState.ambientVol * 0.08;
+                ambientGainNode.connect(sharedAudioCtx.destination);
+
+                // 1. Dengungan Harmonik Makmal Futuristik Lembut (65Hz + 130Hz)
+                const drone1 = sharedAudioCtx.createOscillator();
+                drone1.type = 'sine';
+                drone1.frequency.value = 65.41; // C2 lembut
+                const drone2 = sharedAudioCtx.createOscillator();
+                drone2.type = 'triangle';
+                drone2.frequency.value = 130.81; // C3 lembut
+
+                const droneFilter = sharedAudioCtx.createBiquadFilter();
+                droneFilter.type = 'lowpass';
+                droneFilter.frequency.value = 180;
+
+                const subGain = sharedAudioCtx.createGain();
+                subGain.gain.value = 0.45;
+
+                drone1.connect(droneFilter);
+                drone2.connect(droneFilter);
+                droneFilter.connect(subGain);
+                subGain.connect(ambientGainNode);
+                drone1.start();
+                drone2.start();
+
+                // 2. Bunyi Aliran Udara Sistem Pengudaraan Makmal (Filtered Pink/White Noise)
+                const bufferSize = sharedAudioCtx.sampleRate * 2;
+                const noiseBuffer = sharedAudioCtx.createBuffer(1, bufferSize, sharedAudioCtx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                let lastOut = 0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    output[i] = (lastOut + (0.02 * white)) / 1.02;
+                    lastOut = output[i];
+                    output[i] *= 2.5;
+                }
+                const whiteNoise = sharedAudioCtx.createBufferSource();
+                whiteNoise.buffer = noiseBuffer;
+                whiteNoise.loop = true;
+
+                const airFilter = sharedAudioCtx.createBiquadFilter();
+                airFilter.type = 'bandpass';
+                airFilter.frequency.value = 320;
+                airFilter.Q.value = 0.7;
+
+                const airGain = sharedAudioCtx.createGain();
+                airGain.gain.value = 0.35;
+
+                whiteNoise.connect(airFilter);
+                airFilter.connect(airGain);
+                airGain.connect(ambientGainNode);
+                whiteNoise.start();
+            } catch (e) {}
+        }
+
+        function setAmbientVolume(val) {
+            gameState.ambientVol = val / 100;
+            document.getElementById('ambient-vol-label').textContent = `${val}%`;
+            if (ambientGainNode && sharedAudioCtx) {
+                ambientGainNode.gain.setTargetAtTime(gameState.muted ? 0 : gameState.ambientVol * 0.08, sharedAudioCtx.currentTime, 0.05);
+            }
+        }
+
+        function setSfxVolume(val) {
+            gameState.sfxVol = val / 100;
+            document.getElementById('sfx-vol-label').textContent = `${val}%`;
+        }
+
+        function toggleMuteAll() {
+            gameState.muted = !gameState.muted;
+            const btn = document.getElementById('mute-all-btn');
+            btn.textContent = gameState.muted ? "🔇 Audio Disenyapkan (Klik untuk Aktifkan)" : "🔊 Audio Aktif (Klik untuk Senyap)";
+            btn.className = gameState.muted
+                ? "px-4 py-2 rounded-full bg-slate-300 text-slate-700 font-extrabold cursor-pointer"
+                : "px-4 py-2 rounded-full bg-[#34D399] text-[#1E3A5F] font-extrabold cursor-pointer";
+            if (ambientGainNode && sharedAudioCtx) {
+                ambientGainNode.gain.setTargetAtTime(gameState.muted ? 0 : gameState.ambientVol * 0.08, sharedAudioCtx.currentTime, 0.05);
+            }
+            if (!gameState.muted) playLabSfx('beep');
+        }
+
+        // Kesan Bunyi Elektronik & Persekitaran Makmal Maya
+        function playLabSfx(type) {
+            if (gameState.muted || gameState.sfxVol <= 0.01) return;
+            try {
+                ensureAudioUnlocked();
+                const ctx = sharedAudioCtx;
+                const now = ctx.currentTime;
+                const master = ctx.createGain();
+                master.gain.value = gameState.sfxVol;
+                master.connect(ctx.destination);
+
+                if (type === 'footstep') {
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(145, now);
+                    osc.frequency.exponentialRampToValueAtTime(65, now + 0.055);
+                    g.gain.setValueAtTime(0.09, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                    osc.connect(g); g.connect(master);
+                    osc.start(now); osc.stop(now + 0.06);
+                } else if (type === 'door') {
+                    // Bunyi Pintu Kaca Gelangsar Automatik
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(240, now);
+                    osc.frequency.linearRampToValueAtTime(390, now + 0.18);
+                    g.gain.setValueAtTime(0.14, now);
+                    g.gain.exponentialRampToValueAtTime(0.005, now + 0.24);
+                    osc.connect(g); g.connect(master);
+                    osc.start(now); osc.stop(now + 0.24);
+                } else if (type === 'beep') {
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(660, now);
+                    osc.frequency.setValueAtTime(880, now + 0.06);
+                    g.gain.setValueAtTime(0.18, now);
+                    g.gain.exponentialRampToValueAtTime(0.005, now + 0.18);
+                    osc.connect(g); g.connect(master);
+                    osc.start(now); osc.stop(now + 0.18);
+                } else if (type === 'bubble') {
+                    // Bunyi Gelembung Cecair & Mesin Eksperimen
+                    [0, 0.08, 0.16, 0.25].forEach((offset, i) => {
+                        const osc = ctx.createOscillator();
+                        const g = ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(360 + i * 95, now + offset);
+                        osc.frequency.exponentialRampToValueAtTime(620 + i * 110, now + offset + 0.06);
+                        g.gain.setValueAtTime(0.14, now + offset);
+                        g.gain.exponentialRampToValueAtTime(0.005, now + offset + 0.07);
+                        osc.connect(g); g.connect(master);
+                        osc.start(now + offset); osc.stop(now + offset + 0.07);
+                    });
+                } else if (type === 'crystal') {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                        const osc = ctx.createOscillator();
+                        const g = ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+                        g.gain.setValueAtTime(0.22, now + idx * 0.09);
+                        g.gain.exponentialRampToValueAtTime(0.005, now + idx * 0.09 + 0.25);
+                        osc.connect(g); g.connect(master);
+                        osc.start(now + idx * 0.09); osc.stop(now + idx * 0.09 + 0.25);
+                    });
+                } else if (type === 'wrong') {
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(240, now);
+                    osc.frequency.linearRampToValueAtTime(185, now + 0.2);
+                    g.gain.setValueAtTime(0.18, now);
+                    g.gain.exponentialRampToValueAtTime(0.005, now + 0.22);
+                    osc.connect(g); g.connect(master);
+                    osc.start(now); osc.stop(now + 0.22);
+                }
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // 3. SENI BINA KOMPLEKS MAKMAL FUTURISTIK 3D (8 BILIK BERASINGAN + KORIDOR)
+        // =========================================================================
+        let scene, camera, renderer;
+        let playerGroup, leftArm, rightArm, leftLeg, rightLeg;
+        let playerPos = new THREE.Vector3(0, 0, 25);
+        let playerVelY = 0;
+        let isGrounded = true;
+        let playerYaw = Math.PI;
+        let camYaw = 0;
+        let camPitch = 0.34;
+        let isDraggingCam = false;
+        let prevMouse = { x: 0, y: 0 };
+        let keysPressed = {};
+        let joyVector = { x: 0, y: 0 };
+
+        const colliders = [];
+        const slidingDoors = [];
+        const interactables = [];
+        const clickableMeshes = [];
+        const animatedProps = [];
+        let nearestInteractable = null;
+        const raycaster = new THREE.Raycaster();
+        const mouseNDC = new THREE.Vector2();
+
+        function createGlassMaterial(tintHex = 0xdbeafe, ior = 1.52, opacity = 0.68) {
+            return new THREE.MeshPhysicalMaterial({
+                color: tintHex,
+                transparent: true,
+                opacity: opacity,
+                roughness: 0.08,
+                metalness: 0.08,
+                ior: ior,
+                reflectivity: 0.92,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.05,
+                side: THREE.DoubleSide
+            });
+        }
+
+        function createCeramicMaterial(colorHex = 0xffffff, rough = 0.16) {
+            return new THREE.MeshStandardMaterial({
+                color: colorHex,
+                roughness: rough,
+                metalness: 0.08
+            });
+        }
+
+        // Tekstur Lantai Moden Kompleks Makmal (Putih Lembut + Biru Gelap + Jalur Cyan)
+        function createModernLabFloorTexture() {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#F1F5F9'; ctx.fillRect(0, 0, 128, 128);
+            ctx.fillStyle = '#E2E8F0'; ctx.fillRect(128, 0, 128, 128);
+            ctx.fillStyle = '#E2E8F0'; ctx.fillRect(0, 128, 128, 128);
+            ctx.fillStyle = '#F1F5F9'; ctx.fillRect(128, 128, 128, 128);
+
+            ctx.strokeStyle = '#94A3B8';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(0, 0, 128, 128);
+            ctx.strokeRect(128, 0, 128, 128);
+            ctx.strokeRect(0, 128, 128, 128);
+            ctx.strokeRect(128, 128, 128, 128);
+
+            ctx.fillStyle = '#38BDF8';
+            ctx.fillRect(122, 122, 12, 12);
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(30, 36);
+            return tex;
+        }
+
+        // Tekstur Panel Dinding Moden Berwarna
+        function createStudWallTexture(baseHex) {
+            const c = document.createElement('canvas');
+            c.width = 64; c.height = 64;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = baseHex;
+            ctx.fillRect(0, 0, 64, 64);
+            ctx.fillStyle = 'rgba(255,255,255,0.22)';
+            ctx.beginPath(); ctx.arc(32, 32, 14, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(30,58,95,0.12)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(0, 0, 64, 64);
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(10, 3);
+            return tex;
+        }
+
+        // Tekstur Poster / Mural Sains & Logo
+        function toCssColor(val, fallback = '#38BDF8') {
+            if (typeof val === 'number' && Number.isFinite(val)) {
+                return '#' + (val >>> 0).toString(16).padStart(6, '0');
+            }
+            if (typeof val === 'string' && val.trim().length > 0) {
+                return val.trim();
+            }
+            return fallback;
+        }
+
+        function createGraphicTexture(title, sub, bg1, bg2, icon) {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 256;
+            const ctx = c.getContext('2d');
+            const color1 = toCssColor(bg1, '#1E3A5F');
+            const color2 = toCssColor(bg2, '#38BDF8');
+            const grad = ctx.createLinearGradient(0, 0, 512, 256);
+            grad.addColorStop(0, color1);
+            grad.addColorStop(1, color2);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 512, 256);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 10;
+            ctx.strokeRect(8, 8, 496, 240);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 48px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(icon, 256, 75);
+
+            ctx.font = 'bold 30px Fredoka, sans-serif';
+            ctx.fillText(title, 256, 138);
+
+            ctx.font = 'bold 20px Nunito, sans-serif';
+            ctx.fillStyle = '#F1F5F9';
+            ctx.fillText(sub, 256, 185);
+            return new THREE.CanvasTexture(c);
+        }
+
+        // Pembina Dinding Pepejal dengan Perlanggaran
+        function createSolidWall(w, h, d, colorHex, x, y, z) {
+            const wall = new THREE.Mesh(
+                new THREE.BoxGeometry(w, h, d),
+                new THREE.MeshStandardMaterial({ map: createStudWallTexture(colorHex), roughness: 0.4 })
+            );
+            wall.position.set(x, y, z);
+            wall.castShadow = true;
+            wall.receiveShadow = true;
+            scene.add(wall);
+            colliders.push({
+                minX: x - w / 2 - 0.45,
+                maxX: x + w / 2 + 0.45,
+                minZ: z - d / 2 - 0.45,
+                maxZ: z + d / 2 + 0.45
+            });
+        }
+
+        // Pembina Dinding Kaca Pemerhatian dengan Bingkai Logam/Biru Gelap & Jalur Frosted
+        function createGlassWall(w, h, d, frameColorHex, tintHex, x, y, z) {
+            const grp = new THREE.Group();
+            grp.position.set(x, y, z);
+
+            const frameMat = new THREE.MeshStandardMaterial({ color: frameColorHex, roughness: 0.3, metalness: 0.35 });
+            const glassMat = createGlassMaterial(tintHex, 1.52, 0.36);
+            const frostedMat = createGlassMaterial(0xffffff, 1.48, 0.65);
+
+            const pane = new THREE.Mesh(new THREE.BoxGeometry(w, h - 0.4, d), glassMat);
+            grp.add(pane);
+
+            // Jalur pelekat frosted glass di bahagian tengah
+            const frostStripe = new THREE.Mesh(
+                new THREE.BoxGeometry(w > d ? w - 0.1 : d + 0.03, 0.55, w > d ? d + 0.03 : w - 0.1),
+                frostedMat
+            );
+            frostStripe.position.y = -0.3;
+            grp.add(frostStripe);
+
+            // Bingkai Atas & Bawah
+            const topBar = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.25, d + 0.14), frameMat);
+            topBar.position.y = h / 2 - 0.125;
+            const botBar = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.32, d + 0.14), frameMat);
+            botBar.position.y = -h / 2 + 0.16;
+            grp.add(topBar, botBar);
+
+            scene.add(grp);
+            colliders.push({
+                minX: x - w / 2 - 0.42,
+                maxX: x + w / 2 + 0.42,
+                minZ: z - d / 2 - 0.42,
+                maxZ: z + d / 2 + 0.42
+            });
+        }
+
+        // Pembina Pintu Kaca Gelangsar Automatik dengan Nombor & Logo Bilik
+        function createAutoGlassDoor(x, z, rotY, roomCode, accentHex) {
+            const doorPivot = new THREE.Group();
+            doorPivot.position.set(x, 0, z);
+            doorPivot.rotation.y = rotY;
+
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x1E3A5F, roughness: 0.3, metalness: 0.4 });
+            const accentMat = new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 0.45 });
+            const doorGlassMat = createGlassMaterial(0xbae6fd, 1.5, 0.48);
+
+            // Bingkai Portal Pintu (Lebar Bukaan = 4.4 unit)
+            const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.45, 5.2, 0.55), frameMat);
+            leftPost.position.set(-2.4, 2.6, 0);
+            const rightPost = leftPost.clone();
+            rightPost.position.set(2.4, 2.6, 0);
+            const headerBeam = new THREE.Mesh(new THREE.BoxGeometry(5.25, 0.65, 0.6), frameMat);
+            headerBeam.position.set(0, 4.9, 0);
+
+            const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.16, 0.64), accentMat);
+            ledStrip.position.set(0, 4.55, 0);
+
+            // Papan Nombor Bilik di Atas Pintu
+            const signTex = createGraphicTexture(roomCode, "PINTU AUTOMATIK", "#1E3A5F", accentHex, "🚪");
+            const signMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(3.4, 0.85, 0.2),
+                new THREE.MeshStandardMaterial({ map: signTex })
+            );
+            signMesh.position.set(0, 5.65, 0);
+
+            // Dua Daun Pintu Kaca Gelangsar
+            const leafL = new THREE.Mesh(new THREE.BoxGeometry(2.15, 4.45, 0.14), doorGlassMat);
+            leafL.position.set(-1.08, 2.25, 0);
+            const leafR = new THREE.Mesh(new THREE.BoxGeometry(2.15, 4.45, 0.14), doorGlassMat);
+            leafR.position.set(1.08, 2.25, 0);
+
+            doorPivot.add(leftPost, rightPost, headerBeam, ledStrip, signMesh, leafL, leafR);
+            scene.add(doorPivot);
+
+            slidingDoors.push({
+                pos: new THREE.Vector3(x, 0, z),
+                leafL,
+                leafR,
+                openProgress: 0,
+                wasOpen: false
+            });
+        }
+
+        // Pembina Dinding Koridor Bersegmen dengan Dinding Kaca Pemerhatian + Pintu Kaca Automatik
+        function buildCorridorChamberWall(wallX, zStart, zEnd, doorZ, roomCode, accentHex, tintHex) {
+            const h = 6.2;
+            const d = 0.45;
+            const doorHalfW = 2.45;
+
+            // Segmen 1 (zStart hingga doorZ - doorHalfW)
+            const seg1Len = (doorZ - doorHalfW) - zStart;
+            if (seg1Len > 0.4) {
+                createGlassWall(d, h, seg1Len, 0x1E3A5F, tintHex, wallX, h / 2, zStart + seg1Len / 2);
+            }
+
+            // Pintu Kaca Gelangsar Automatik di doorZ
+            createAutoGlassDoor(wallX, doorZ, Math.PI / 2, roomCode, accentHex);
+
+            // Segmen 2 (doorZ + doorHalfW hingga zEnd)
+            const seg2Len = zEnd - (doorZ + doorHalfW);
+            if (seg2Len > 0.4) {
+                createGlassWall(d, h, seg2Len, 0x1E3A5F, tintHex, wallX, h / 2, (doorZ + doorHalfW) + seg2Len / 2);
+            }
+        }
+
+        // Perabot & Dekorasi Makmal Realistik
+        function addLabTable(x, z, topHex, accentHex, withSink = false) {
+            const tbl = new THREE.Group();
+            tbl.position.set(x, 0, z);
+
+            const top = new THREE.Mesh(
+                new THREE.BoxGeometry(3.4, 0.22, 1.7),
+                new THREE.MeshStandardMaterial({ color: topHex, roughness: 0.28 })
+            );
+            top.position.y = 1.12;
+            top.castShadow = true;
+            tbl.add(top);
+
+            const trim = new THREE.Mesh(
+                new THREE.BoxGeometry(3.46, 0.12, 1.76),
+                new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 0.35 })
+            );
+            trim.position.y = 1.02;
+            tbl.add(trim);
+
+            const legMat = new THREE.MeshStandardMaterial({ color: 0x1E3A5F });
+            [[-1.45, -0.65], [1.45, -0.65], [-1.45, 0.65], [1.45, 0.65]].forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.05, 10), legMat);
+                leg.position.set(lx, 0.52, lz);
+                tbl.add(leg);
+            });
+
+            if (withSink) {
+                const basin = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.2, 0.8), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.2 }));
+                basin.position.set(0.9, 1.18, 0);
+                const tap = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.03, 8, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85 }));
+                tap.position.set(0.9, 1.38, -0.25);
+                tbl.add(basin, tap);
+            } else {
+                // Komputer & Monitor Makmal
+                const monStand = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.28, 0.18), legMat);
+                monStand.position.set(-0.9, 1.36, -0.2);
+                const monitor = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.85, 0.52, 0.08),
+                    new THREE.MeshStandardMaterial({ color: 0x38BDF8, emissive: 0x0284c7, emissiveIntensity: 0.6 })
+                );
+                monitor.position.set(-0.9, 1.62, -0.2);
+                tbl.add(monStand, monitor);
+            }
+
+            scene.add(tbl);
+            colliders.push({ minX: x - 1.75, maxX: x + 1.75, minZ: z - 0.9, maxZ: z + 0.9 });
+        }
+
+        function addLabCabinet(x, z, rotY, colorHex) {
+            const cab = new THREE.Group();
+            cab.position.set(x, 0, z);
+            cab.rotation.y = rotY;
+
+            const body = new THREE.Mesh(
+                new THREE.BoxGeometry(2.6, 2.5, 0.95),
+                new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35 })
+            );
+            body.position.y = 1.25;
+            cab.add(body);
+
+            const glassDoor = new THREE.Mesh(
+                new THREE.BoxGeometry(2.3, 1.8, 0.08),
+                createGlassMaterial(0xdbeafe, 1.5, 0.55)
+            );
+            glassDoor.position.set(0, 1.4, 0.49);
+            cab.add(glassDoor);
+
+            scene.add(cab);
+            const hw = Math.abs(Math.cos(rotY)) * 1.35 + Math.abs(Math.sin(rotY)) * 0.55;
+            const hd = Math.abs(Math.sin(rotY)) * 1.35 + Math.abs(Math.cos(rotY)) * 0.55;
+            colliders.push({ minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd });
+        }
+
+        function addDecorPlant(x, z) {
+            const grp = new THREE.Group();
+            grp.position.set(x, 0, z);
+            const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.32, 0.55, 16), new THREE.MeshStandardMaterial({ color: 0xFB923C }));
+            pot.position.y = 0.275;
+            const foliage = new THREE.Mesh(new THREE.DodecahedronGeometry(0.62, 1), new THREE.MeshStandardMaterial({ color: 0x34D399 }));
+            foliage.position.y = 0.95;
+            grp.add(pot, foliage);
+            scene.add(grp);
+        }
+
+        function addLoungeSofa(x, z, rotY, colorHex) {
+            const grp = new THREE.Group();
+            grp.position.set(x, 0, z);
+            grp.rotation.y = rotY;
+            const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45 });
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.52, 1.1), mat);
+            seat.position.y = 0.32;
+            const back = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.95, 0.28), mat);
+            back.position.set(0, 0.72, -0.42);
+            grp.add(seat, back);
+            scene.add(grp);
+            colliders.push({ minX: x - 1.45, maxX: x + 1.45, minZ: z - 0.65, maxZ: z + 0.65 });
+        }
+
+        function addWallPoster(x, y, z, rotY, title, sub, bg1, bg2, icon) {
+            const poster = new THREE.Mesh(
+                new THREE.BoxGeometry(3.2, 1.65, 0.12),
+                new THREE.MeshStandardMaterial({ map: createGraphicTexture(title, sub, bg1, bg2, icon) })
+            );
+            poster.position.set(x, y, z);
+            poster.rotation.y = rotY;
+            scene.add(poster);
+        }
+
+        // Pembina Model Objek Pembelajaran 3D Terperinci (Dikekalkan Sepenuhnya)
+        function buildDetailedLearningModel(type) {
+            const g = new THREE.Group();
+            const clearGlass = createGlassMaterial(0xdbeafe, 1.46, 0.72);
+            const sodaGlass = createGlassMaterial(0xd1fae5, 1.51, 0.72);
+            const boroGlass = createGlassMaterial(0xe0f2fe, 1.47, 0.72);
+            const leadGlass = createGlassMaterial(0xfef08a, 1.78, 0.75);
+            const porcelain = createCeramicMaterial(0xffffff, 0.14);
+
+            if (type === 'telescope') {
+                const tripodMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.25 });
+                const goldTrim = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.75, roughness: 0.22 });
+                const tubeMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.3, roughness: 0.25 });
+
+                const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.14, 16), tripodMat);
+                hub.position.set(-0.22, 1.08, 0);
+                g.add(hub);
+
+                for (let i = 0; i < 3; i++) {
+                    const ang = (i * Math.PI * 2) / 3 + 0.3;
+                    const legUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.026, 1.15, 12), tripodMat);
+                    legUpper.position.set(-0.22 + Math.sin(ang) * 0.28, 0.54, Math.cos(ang) * 0.28);
+                    legUpper.rotation.z = -Math.sin(ang) * 0.34;
+                    legUpper.rotation.x = Math.cos(ang) * 0.34;
+                    g.add(legUpper);
+
+                    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), goldTrim);
+                    foot.position.set(-0.22 + Math.sin(ang) * 0.48, 0.03, Math.cos(ang) * 0.48);
+                    g.add(foot);
+                }
+
+                const telePivot = new THREE.Group();
+                telePivot.position.set(-0.22, 1.24, 0);
+                telePivot.rotation.x = -0.35;
+                telePivot.rotation.y = 0.25;
+
+                const mainBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 1.25, 28), tubeMat);
+                mainBarrel.rotation.x = Math.PI / 2;
+                telePivot.add(mainBarrel);
+
+                const dewShield = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.16, 0.36, 28), tubeMat);
+                dewShield.rotation.x = Math.PI / 2;
+                dewShield.position.z = 0.68;
+                telePivot.add(dewShield);
+
+                const objLens = new THREE.Mesh(new THREE.SphereGeometry(0.155, 24, 24), clearGlass);
+                objLens.scale.set(1, 1, 0.22);
+                objLens.position.z = 0.82;
+                telePivot.add(objLens);
+
+                const eyeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.28, 18), tripodMat);
+                eyeTube.rotation.x = Math.PI / 2;
+                eyeTube.position.z = -0.72;
+                telePivot.add(eyeTube);
+                g.add(telePivot);
+
+                const lensStand = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.06, 20), tripodMat);
+                lensStand.position.set(0.55, 0.03, 0.15);
+                const lensStem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.34, 12), goldTrim);
+                lensStem.position.set(0.55, 0.2, 0.15);
+                const lensFrame = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.022, 12, 32), goldTrim);
+                lensFrame.position.set(0.55, 0.62, 0.15);
+                const convexLens = new THREE.Mesh(new THREE.SphereGeometry(0.27, 28, 28), clearGlass);
+                convexLens.scale.set(1, 1, 0.26);
+                convexLens.position.set(0.55, 0.62, 0.15);
+                g.add(lensStand, lensStem, lensFrame, convexLens);
+
+            } else if (type === 'bottle_bulb') {
+                const bottlePts = [
+                    new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.26, 0.0),
+                    new THREE.Vector2(0.28, 0.06), new THREE.Vector2(0.28, 0.65),
+                    new THREE.Vector2(0.11, 0.92), new THREE.Vector2(0.11, 1.24),
+                    new THREE.Vector2(0.135, 1.27), new THREE.Vector2(0.09, 1.27),
+                    new THREE.Vector2(0.085, 0.90), new THREE.Vector2(0.24, 0.63),
+                    new THREE.Vector2(0.24, 0.05), new THREE.Vector2(0.0, 0.05)
+                ];
+                const bottle = new THREE.Mesh(new THREE.LatheGeometry(bottlePts, 32), sodaGlass);
+                bottle.position.set(-0.55, 0.01, 0.15);
+                g.add(bottle);
+
+                const jarPts = [
+                    new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.25, 0.0),
+                    new THREE.Vector2(0.26, 0.56), new THREE.Vector2(0.22, 0.62),
+                    new THREE.Vector2(0.19, 0.62), new THREE.Vector2(0.22, 0.54),
+                    new THREE.Vector2(0.22, 0.05), new THREE.Vector2(0.0, 0.05)
+                ];
+                const jar = new THREE.Mesh(new THREE.LatheGeometry(jarPts, 28), sodaGlass);
+                jar.position.set(0.02, 0.01, 0.25);
+                const jarLid = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.23, 0.23, 0.08, 24),
+                    new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.4, roughness: 0.3 })
+                );
+                jarLid.position.set(0.02, 0.65, 0.25);
+                g.add(jar, jarLid);
+
+                const bulbPts = [
+                    new THREE.Vector2(0.11, 0.22), new THREE.Vector2(0.24, 0.48),
+                    new THREE.Vector2(0.26, 0.66), new THREE.Vector2(0.17, 0.84),
+                    new THREE.Vector2(0.0, 0.89)
+                ];
+                const bulbGlass = new THREE.Mesh(new THREE.LatheGeometry(bulbPts, 28), clearGlass);
+                bulbGlass.position.set(0.58, 0.02, 0.15);
+                const screwBase = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.115, 0.10, 0.22, 24),
+                    new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.8, roughness: 0.2 })
+                );
+                screwBase.position.set(0.58, 0.13, 0.15);
+                const filament = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.065, 0.011, 8, 18),
+                    new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.8 })
+                );
+                filament.position.set(0.58, 0.55, 0.15);
+                g.add(bulbGlass, screwBase, filament);
+
+            } else if (type === 'beaker_flask') {
+                const beakerPts = [
+                    new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.32, 0.0),
+                    new THREE.Vector2(0.32, 0.84), new THREE.Vector2(0.36, 0.89),
+                    new THREE.Vector2(0.295, 0.89), new THREE.Vector2(0.295, 0.045),
+                    new THREE.Vector2(0.0, 0.045)
+                ];
+                const beaker = new THREE.Mesh(new THREE.LatheGeometry(beakerPts, 32), boroGlass);
+                beaker.position.set(-0.55, 0.01, 0.15);
+                g.add(beaker);
+
+                const flaskPts = [
+                    new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.38, 0.0),
+                    new THREE.Vector2(0.13, 0.72), new THREE.Vector2(0.13, 1.04),
+                    new THREE.Vector2(0.16, 1.07), new THREE.Vector2(0.105, 1.07),
+                    new THREE.Vector2(0.105, 0.70), new THREE.Vector2(0.34, 0.045),
+                    new THREE.Vector2(0.0, 0.045)
+                ];
+                const flask = new THREE.Mesh(new THREE.LatheGeometry(flaskPts, 32), boroGlass);
+                flask.position.set(0.05, 0.01, 0.22);
+                const liquid = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.21, 0.33, 0.26, 24),
+                    new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 })
+                );
+                liquid.position.set(0.05, 0.17, 0.22);
+                g.add(flask, liquid);
+
+                const rackMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35 });
+                const rackBot = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.05, 0.22), rackMat);
+                rackBot.position.set(0.58, 0.025, -0.15);
+                const rackTop = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.04, 0.22), rackMat);
+                rackTop.position.set(0.58, 0.46, -0.15);
+                g.add(rackBot, rackTop);
+
+                const tubeCols = [0xf472b6, 0x34d399, 0xfbbf24];
+                for (let t = 0; t < 3; t++) {
+                    const tx = 0.40 + t * 0.18;
+                    const ttBody = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.56, 18, 1, true), boroGlass);
+                    ttBody.position.set(tx, 0.38, -0.15);
+                    const ttLiq = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.04, 0.04, 0.22, 14),
+                        new THREE.MeshStandardMaterial({ color: tubeCols[t] })
+                    );
+                    ttLiq.position.set(tx, 0.21, -0.15);
+                    g.add(ttBody, ttLiq);
+                }
+
+            } else if (type === 'prism_goblet') {
+                const prismShape = new THREE.Shape();
+                prismShape.moveTo(0, 0.42);
+                prismShape.lineTo(-0.38, -0.28);
+                prismShape.lineTo(0.38, -0.28);
+                prismShape.closePath();
+                const prismGeo = new THREE.ExtrudeGeometry(prismShape, {
+                    depth: 0.68, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025
+                });
+                const prism = new THREE.Mesh(prismGeo, leadGlass);
+                prism.position.set(-0.48, 0.32, -0.32);
+                g.add(prism);
+
+                const specCols = [0xff595e, 0xff924c, 0xffca3a, 0x8ac926, 0x1982c4, 0x6a4c93];
+                specCols.forEach((sc, idx) => {
+                    const ray = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.55, 0.02, 0.05),
+                        new THREE.MeshBasicMaterial({ color: sc })
+                    );
+                    ray.position.set(-0.02, 0.44 - idx * 0.038, 0.02);
+                    ray.rotation.z = -0.22 - idx * 0.04;
+                    g.add(ray);
+                });
+
+                const gobletPts = [
+                    new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.24, 0.0),
+                    new THREE.Vector2(0.24, 0.03), new THREE.Vector2(0.035, 0.07),
+                    new THREE.Vector2(0.035, 0.52), new THREE.Vector2(0.26, 0.70),
+                    new THREE.Vector2(0.28, 1.08), new THREE.Vector2(0.255, 1.08),
+                    new THREE.Vector2(0.23, 0.72), new THREE.Vector2(0.0, 0.56)
+                ];
+                const goblet = new THREE.Mesh(new THREE.LatheGeometry(gobletPts, 32), leadGlass);
+                goblet.position.set(0.38, 0.01, 0.14);
+                g.add(goblet);
+
+            } else if (type === 'tableware') {
+                const platePts = [
+                    new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.45, 0.0),
+                    new THREE.Vector2(0.62, 0.12), new THREE.Vector2(0.59, 0.14),
+                    new THREE.Vector2(0.43, 0.04), new THREE.Vector2(0.0, 0.04)
+                ];
+                const plate = new THREE.Mesh(new THREE.LatheGeometry(platePts, 32), porcelain);
+                plate.position.set(-0.32, 0.02, 0);
+                g.add(plate);
+
+                const bowlPts = [
+                    new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.18, 0.0),
+                    new THREE.Vector2(0.34, 0.32), new THREE.Vector2(0.30, 0.32),
+                    new THREE.Vector2(0.15, 0.05), new THREE.Vector2(0.0, 0.05)
+                ];
+                const bowl = new THREE.Mesh(new THREE.LatheGeometry(bowlPts, 28), createCeramicMaterial(0xe0f2fe));
+                bowl.position.set(0.48, 0.02, 0);
+                g.add(bowl);
+
+            } else if (type === 'dentures') {
+                const gumMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.35 });
+                const gumArch = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.13, 14, 28, Math.PI), gumMat);
+                gumArch.rotation.x = Math.PI / 2;
+                gumArch.position.set(0, 0.22, -0.1);
+                g.add(gumArch);
+
+                for (let t = 0; t < 10; t++) {
+                    const frac = (t + 0.5) / 10;
+                    const ang = frac * Math.PI;
+                    const isMolar = (t < 2 || t > 7);
+                    const toothGeo = isMolar
+                        ? new THREE.CylinderGeometry(0.075, 0.065, 0.18, 12)
+                        : new THREE.SphereGeometry(0.068, 12, 12);
+                    const tooth = new THREE.Mesh(toothGeo, porcelain);
+                    if (!isMolar) tooth.scale.set(0.95, 1.45, 0.65);
+                    tooth.position.set(Math.cos(ang) * 0.42, 0.36, Math.sin(ang) * 0.42 - 0.1);
+                    g.add(tooth);
+                }
+
+            } else if (type === 'tiles') {
+                const tileCols = [0x38BDF8, 0xffffff, 0xF472B6, 0x34D399, 0xFBBF24, 0xA78BFA];
+                for (let r = 0; r < 2; r++) {
+                    for (let c = 0; c < 3; c++) {
+                        const tile = new THREE.Mesh(
+                            new THREE.BoxGeometry(0.44, 0.44, 0.05),
+                            createCeramicMaterial(tileCols[(r * 3 + c) % tileCols.length], 0.1)
+                        );
+                        tile.position.set((c - 1) * 0.47, 0.32 + r * 0.47, 0);
+                        g.add(tile);
+                    }
+                }
+
+            } else if (type === 'flowerpot') {
+                const potPts = [
+                    new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.28, 0.0),
+                    new THREE.Vector2(0.42, 0.68), new THREE.Vector2(0.46, 0.74),
+                    new THREE.Vector2(0.38, 0.74), new THREE.Vector2(0.25, 0.06),
+                    new THREE.Vector2(0.0, 0.06)
+                ];
+                const pot = new THREE.Mesh(new THREE.LatheGeometry(potPts, 28), createCeramicMaterial(0xFB923C, 0.25));
+                pot.position.set(0, 0.02, 0);
+                g.add(pot);
+
+                const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
+                stem.position.set(0, 0.85, 0);
+                const flower = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 1), new THREE.MeshStandardMaterial({ color: 0xF472B6 }));
+                flower.position.set(0, 1.15, 0);
+                g.add(stem, flower);
+            }
+            return g;
+        }
+
+        function spawnLearningPedestal(stationKey, x, z, ringColorHex, labelText) {
+            const grp = new THREE.Group();
+            grp.position.set(x, 0, z);
+
+            const base = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.45, 1.7, 0.92, 28),
+                new THREE.MeshStandardMaterial({ color: 0x1E3A5F, roughness: 0.3 })
+            );
+            base.position.y = 0.46;
+            base.castShadow = true;
+            grp.add(base);
+
+            const topCap = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.48, 1.48, 0.1, 28),
+                new THREE.MeshStandardMaterial({ color: ringColorHex, roughness: 0.25 })
+            );
+            topCap.position.y = 0.93;
+            grp.add(topCap);
+
+            const ledRing = new THREE.Mesh(
+                new THREE.TorusGeometry(1.52, 0.08, 12, 32),
+                new THREE.MeshStandardMaterial({ color: ringColorHex, emissive: ringColorHex, emissiveIntensity: 0.85 })
+            );
+            ledRing.rotation.x = Math.PI / 2;
+            ledRing.position.y = 0.93;
+            grp.add(ledRing);
+
+            const floorHalo = new THREE.Mesh(
+                new THREE.RingGeometry(1.8, 2.2, 32),
+                new THREE.MeshBasicMaterial({ color: ringColorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.24 })
+            );
+            floorHalo.rotation.x = -Math.PI / 2;
+            floorHalo.position.y = 0.03;
+            grp.add(floorHalo);
+
+            const stData = LEARNING_STATIONS[stationKey];
+            const modelObj = buildDetailedLearningModel(stData.modelType);
+            modelObj.position.y = 1.0;
+            grp.add(modelObj);
+
+            grp.traverse(child => {
+                if (child.isMesh) {
+                    child.userData.stationKey = stationKey;
+                    clickableMeshes.push(child);
+                }
+            });
+
+            scene.add(grp);
+            colliders.push({ minX: x - 1.75, maxX: x + 1.75, minZ: z - 1.75, maxZ: z + 1.75 });
+            animatedProps.push({ mesh: modelObj, rot: 0.012, bob: 0.05, baseY: 1.0 });
+
+            interactables.push({
+                type: 'station',
+                key: stationKey,
+                label: labelText,
+                pos: new THREE.Vector3(x, 0, z),
+                radius: 3.5,
+                halo: floorHalo
+            });
+            registerWorldLabel(grp, `${labelText} (Klik / E)`, 2.8);
+        }
+
+        function spawnActionStation(x, z, ringColorHex, labelText, actionType) {
+            const grp = new THREE.Group();
+            grp.position.set(x, 0, z);
+
+            const base = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.9, 2.15, 0.55, 32),
+                new THREE.MeshStandardMaterial({ color: 0x1E3A5F, roughness: 0.3 })
+            );
+            base.position.y = 0.275;
+            grp.add(base);
+
+            const ring = new THREE.Mesh(
+                new THREE.TorusGeometry(1.95, 0.11, 14, 36),
+                new THREE.MeshStandardMaterial({ color: ringColorHex, emissive: ringColorHex, emissiveIntensity: 0.85 })
+            );
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = 0.58;
+            grp.add(ring);
+
+            const crystal = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.72, 0),
+                new THREE.MeshStandardMaterial({ color: ringColorHex, emissive: ringColorHex, emissiveIntensity: 0.5 })
+            );
+            crystal.position.y = 1.65;
+            grp.add(crystal);
+
+            scene.add(grp);
+            animatedProps.push({ mesh: crystal, rot: 0.02, bob: 0.2, baseY: 1.65 });
+            interactables.push({
+                type: actionType,
+                label: labelText,
+                pos: new THREE.Vector3(x, 0, z),
+                radius: 3.7
+            });
+            registerWorldLabel(grp, labelText, 2.95);
+        }
+
+        function createRoomFloorCarpet(x, z, w, d, colorHex) {
+            const carpet = new THREE.Mesh(
+                new THREE.PlaneGeometry(w, d),
+                new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.55, transparent: true, opacity: 0.36 })
+            );
+            carpet.rotation.x = -Math.PI / 2;
+            carpet.position.set(x, 0.02, z);
+            carpet.receiveShadow = true;
+            scene.add(carpet);
+        }
+
+        function initThreeScene() {
+            const canvas = document.getElementById('game-canvas');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x7dd3fc);
+            scene.fog = new THREE.FogExp2(0xbae6fd, 0.0032);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 260);
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            // Pencahayaan Ceria & Terang
+            const hemi = new THREE.HemisphereLight(0xffffff, 0xe0f2fe, 1.08);
+            scene.add(hemi);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight.position.set(28, 52, 24);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            scene.add(dirLight);
+
+            // Lantai Moden Kompleks Makmal (X: -36..+36, Z: -66..+36)
+            const floor = new THREE.Mesh(
+                new THREE.PlaneGeometry(76, 106),
+                new THREE.MeshStandardMaterial({ map: createModernLabFloorTexture(), roughness: 0.32 })
+            );
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.set(0, 0, -15);
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            // =====================================================================
+            // STRUKTUR SENI BINA KOMPLEKS MAKMAL (LOBI + KORIDOR + 8 BILIK BERASINGAN)
+            // =====================================================================
+            // Dinding Luar Kompleks dengan Tingkap Kaca Besar
+            createSolidWall(74, 6.8, 1.2, '#1E3A5F', 0, 3.4, 36);    // Selatan (Pintu Masuk Utama)
+            createSolidWall(74, 6.8, 1.2, '#1E3A5F', 0, 3.4, -66);   // Utara
+            createGlassWall(1.0, 6.6, 102, 0x1E3A5F, 0x38BDF8, -36, 3.3, -15); // Barat Tingkap Panoramik
+            createGlassWall(1.0, 6.6, 102, 0x1E3A5F, 0x38BDF8, 36, 3.3, -15);  // Timur Tingkap Panoramik
+
+            // ---------------- LOBI UTAMA (Z: +16 hingga +35) ----------------
+            createRoomFloorCarpet(0, 25.5, 68, 18, 0x38BDF8);
+            // Dinding Pemisah Lobi & Koridor (Bukaan Tengah di X: -5 hingga +5)
+            createGlassWall(30, 6.2, 0.5, 0x1E3A5F, 0x22D3EE, -20.5, 3.1, 16);
+            createGlassWall(30, 6.2, 0.5, 0x1E3A5F, 0x22D3EE, 20.5, 3.1, 16);
+            createAutoGlassDoor(0, 16, 0, "KORIDOR UTAMA", 0x38BDF8);
+
+            // Kaunter Penyambut Tetamu Moden & Logo Misi Saintis Muda
+            const counter = new THREE.Mesh(
+                new THREE.BoxGeometry(7.2, 1.25, 1.8),
+                new THREE.MeshStandardMaterial({ color: 0x1E3A5F, roughness: 0.3 })
+            );
+            counter.position.set(0, 0.625, 30.5);
+            scene.add(counter);
+            colliders.push({ minX: -3.7, maxX: 3.7, minZ: 29.5, maxZ: 31.5 });
+
+            const counterLED = new THREE.Mesh(
+                new THREE.BoxGeometry(7.3, 0.16, 1.86),
+                new THREE.MeshStandardMaterial({ color: 0x22D3EE, emissive: 0x22D3EE, emissiveIntensity: 0.7 })
+            );
+            counterLED.position.set(0, 1.26, 30.5);
+            scene.add(counterLED);
+
+            addWallPoster(0, 3.8, 35.2, Math.PI, "MISI SAINTIS MUDA", "Pusat Penyelidikan Kaca & Seramik KSSM", "#1E3A5F", "#38BDF8", "🔬");
+            addWallPoster(-14, 3.4, 35.2, Math.PI, "PETA DIGITAL MAKMAL", "Kiri: Bilik 01–04 | Kanan: Bilik 05–08", "#0284c7", "#A78BFA", "🗺️");
+            addWallPoster(14, 3.4, 35.2, Math.PI, "PANDUAN MISI", "Kumpul 9 Kristal & Takluki Bilik 08", "#db2777", "#FBBF24", "💎");
+
+            // Sofa Berwarna-warni & Pokok Hiasan Lobi
+            addLoungeSofa(-15, 22, Math.PI / 2, 0xF472B6);
+            addLoungeSofa(15, 22, -Math.PI / 2, 0xA78BFA);
+            addDecorPlant(-22, 32); addDecorPlant(22, 32);
+            addDecorPlant(-7.5, 18); addDecorPlant(7.5, 18);
+
+            // ---------------- KORIDOR UTAMA (X: -6 hingga +6, Z: -65 hingga +16) ----------------
+            // Jalur Lampu LED Cyan & Kuning di Lantai Koridor
+            const ledPathL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 80), new THREE.MeshBasicMaterial({ color: 0x22D3EE }));
+            ledPathL.position.set(-4.6, 0.02, -24.5);
+            const ledPathR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 80), new THREE.MeshBasicMaterial({ color: 0xFBBF24 }));
+            ledPathR.position.set(4.6, 0.02, -24.5);
+            scene.add(ledPathL, ledPathR);
+
+            // ---------------- DINDING PEMISAH ANTARA 8 BILIK MAKMAL ----------------
+            // 4 Bilik di Sebelah Kiri Koridor (X: -35.5 hingga -6)
+            // Z ranges: Bilik 01 [16.. -4.5], Bilik 02 [-4.5.. -25], Bilik 03 [-25.. -45.5], Bilik 04 [-45.5.. -65.5]
+            createSolidWall(29.5, 6.2, 0.6, '#38BDF8', -20.75, 3.1, -4.5);
+            createSolidWall(29.5, 6.2, 0.6, '#34D399', -20.75, 3.1, -25.0);
+            createSolidWall(29.5, 6.2, 0.6, '#A78BFA', -20.75, 3.1, -45.5);
+
+            // 4 Bilik di Sebelah Kanan Koridor (X: +6 hingga +35.5)
+            // Z ranges: Bilik 05 [16.. -4.5], Bilik 06 [-4.5.. -25], Bilik 07 [-25.. -45.5], Bilik 08 [-45.5.. -65.5]
+            createSolidWall(29.5, 6.2, 0.6, '#FB923C', 20.75, 3.1, -4.5);
+            createSolidWall(29.5, 6.2, 0.6, '#22D3EE', 20.75, 3.1, -25.0);
+            createSolidWall(29.5, 6.2, 0.6, '#34D399', 20.75, 3.1, -45.5);
+
+            // ---------------- DINDING KACA KORIDOR + PINTU KACA AUTOMATIK ----------------
+            // Kiri Koridor (X = -6)
+            buildCorridorChamberWall(-6, -4.5, 16, 5.75, "BILIK 01: SILIKA TERLAKUR", 0x38BDF8, 0xbae6fd);
+            buildCorridorChamberWall(-6, -25.0, -4.5, -14.75, "BILIK 02: SODA KAPUR", 0x34D399, 0xd1fae5);
+            buildCorridorChamberWall(-6, -45.5, -25.0, -35.25, "BILIK 03: BOROSILIKAT", 0xA78BFA, 0xe9d5ff);
+            buildCorridorChamberWall(-6, -65.5, -45.5, -55.5, "BILIK 04: KACA PLUMBUM", 0xFBBF24, 0xfef08a);
+
+            // Kanan Koridor (X = +6)
+            buildCorridorChamberWall(6, -4.5, 16, 5.75, "BILIK 05: MAKMAL SERAMIK", 0xFB923C, 0xffedd5);
+            buildCorridorChamberWall(6, -25.0, -4.5, -14.75, "BILIK 06: EKSPERIMEN MAYA", 0x22D3EE, 0xcffafe);
+            buildCorridorChamberWall(6, -45.5, -25.0, -35.25, "BILIK 07: GALERI APLIKASI", 0x34D399, 0xd1fae5);
+            buildCorridorChamberWall(6, -65.5, -45.5, -55.5, "BILIK 08: ARENA KUIZ", 0xF472B6, 0xfce7f3);
+
+            // =====================================================================
+            // PENGISIAN DALAMAN 8 BILIK MAKMAL (PERABOT & OBJEK PEMBELAJARAN)
+            // =====================================================================
+            // BILIK 01: Makmal Kaca Silika Terlakur (Biru Elektrik & Cyan)
+            createRoomFloorCarpet(-21, 5.75, 28, 19, 0x38BDF8);
+            spawnLearningPedestal("fused_silica", -21, 5.75, 0x38BDF8, "Bilik 01: Kaca Silika Terlakur");
+            addLabTable(-29, 11.5, 0x1E3A5F, 0x38BDF8, false);
+            addLabCabinet(-29, -0.5, 0, 0x0284c7);
+            addWallPoster(-35.2, 3.5, 5.75, Math.PI / 2, "KACA SILIKA TERLAKUR", "Komposisi: Silika Tulen (SiO₂)", "#0284c7", "#22D3EE", "🔭");
+
+            // BILIK 02: Makmal Kaca Soda Kapur (Hijau Mint & Kuning Ceria)
+            createRoomFloorCarpet(-21, -14.75, 28, 19, 0x34D399);
+            spawnLearningPedestal("soda_lime", -21, -14.75, 0x34D399, "Bilik 02: Kaca Soda Kapur");
+            addLabTable(-29, -9.0, 0x1E3A5F, 0xFBBF24, false);
+            addLabCabinet(-29, -20.5, 0, 0x10b981);
+            addWallPoster(-35.2, 3.5, -14.75, Math.PI / 2, "KACA SODA KAPUR", "Silika + Kalsium Karbonat + Natrium Karbonat", "#10b981", "#FBBF24", "🍾");
+
+            // BILIK 03: Makmal Kaca Borosilikat (Ungu Lavender & Merah Jambu + Sinki Kimia)
+            createRoomFloorCarpet(-21, -35.25, 28, 19, 0xA78BFA);
+            spawnLearningPedestal("borosilicate", -21, -35.25, 0xA78BFA, "Bilik 03: Kaca Borosilikat");
+            addLabTable(-29, -29.5, 0x1E3A5F, 0xF472B6, true);
+            addLabCabinet(-29, -41.0, 0, 0x7c3aed);
+            addWallPoster(-35.2, 3.5, -35.25, Math.PI / 2, "KACA BOROSILIKAT", "Tahan Haba & Bahan Kimia (B₂O₃)", "#7c3aed", "#F472B6", "⚗️");
+
+            // BILIK 04: Makmal Kaca Plumbum (Kuning Keemasan & Ungu Gelap)
+            createRoomFloorCarpet(-21, -55.5, 28, 19, 0xFBBF24);
+            spawnLearningPedestal("lead_glass", -21, -55.5, 0xFBBF24, "Bilik 04: Kaca Plumbum");
+            addLabTable(-29, -50.0, 0x1E3A5F, 0xFBBF24, false);
+            addLabCabinet(-29, -61.0, 0, 0xd97706);
+            addWallPoster(-35.2, 3.5, -55.5, Math.PI / 2, "KACA PLUMBUM", "Indeks Biasan Tinggi & Berkilau (PbO)", "#d97706", "#7c3aed", "💎");
+
+            // BILIK 05: Makmal Seramik (Jingga Pastel & Merah Jambu - Pinggan Mangkuk & Gigi Palsu)
+            createRoomFloorCarpet(21, 5.75, 28, 19, 0xFB923C);
+            spawnLearningPedestal("ceramic_tableware", 18.5, 10.5, 0xFB923C, "Pinggan Mangkuk Seramik");
+            spawnLearningPedestal("ceramic_dentures", 24.5, 1.0, 0xF472B6, "Gigi Palsu Seramik");
+            addLabTable(29.5, 11.5, 0x1E3A5F, 0xFB923C, false);
+            addWallPoster(35.2, 3.5, 5.75, -Math.PI / 2, "MAKMAL SERAMIK", "Tanah Liat Mengandungi Aluminium Silikat", "#ea580c", "#F472B6", "🍽️");
+
+            // BILIK 06: Makmal Eksperimen Maya (Turquoise & Biru Neon + Sinki)
+            createRoomFloorCarpet(21, -14.75, 28, 19, 0x22D3EE);
+            spawnActionStation(21, -14.75, 0x22D3EE, "🔬 Bilik 06: Simulasi Eksperimen (E)", "experiment");
+            addLabTable(29, -9.0, 0x1E3A5F, 0x22D3EE, true);
+            addLabTable(29, -20.5, 0x1E3A5F, 0x38BDF8, false);
+            addWallPoster(35.2, 3.5, -14.75, -Math.PI / 2, "MAKMAL EKSPERIMEN MAYA", "Ujian Kejutan Haba, Prisma & Relau", "#0891b2", "#38BDF8", "🧪");
+
+            // BILIK 07: Galeri Aplikasi Kehidupan Harian (Hijau Mint & Peach - Jubin & Pasu Bunga)
+            createRoomFloorCarpet(21, -35.25, 28, 19, 0x34D399);
+            spawnLearningPedestal("ceramic_tiles", 18.5, -30.5, 0x22D3EE, "Jubin Seramik");
+            spawnLearningPedestal("ceramic_pots", 24.5, -40.0, 0x34D399, "Pasu Bunga Seramik");
+            addDecorPlant(31, -28); addDecorPlant(31, -42);
+            addWallPoster(35.2, 3.5, -35.25, -Math.PI / 2, "GALERI APLIKASI", "Jubin Lantai Berkilau & Pasu Seramik", "#059669", "#FB923C", "🏺");
+
+            // BILIK 08: Arena Kuiz Akhir (Ungu, Biru Elektrik & Kuning Keemasan)
+            createRoomFloorCarpet(21, -55.5, 28, 19, 0xA78BFA);
+            spawnActionStation(21, -55.5, 0xFBBF24, "🏆 Bilik 08: Arena Kuiz Akhir (E)", "final_quiz");
+            addLoungeSofa(29, -50, -Math.PI / 2, 0xFBBF24);
+            addLoungeSofa(29, -61, -Math.PI / 2, 0xF472B6);
+            addWallPoster(35.2, 3.5, -55.5, -Math.PI / 2, "ARENA CABARAN SAINTIS", "15 Soalan Kuiz Akhir • 150 Markah", "#7c3aed", "#FBBF24", "🏆");
+
+            // Bina Avatar Pemain
+            buildPlayerAvatar();
+
+            window.addEventListener('resize', onWindowResize);
+            setupInputListeners();
+            animateLoop();
+        }
+
+        const worldLabels = [];
+        function registerWorldLabel(obj3d, text, offsetY) {
+            const el = document.createElement('div');
+            el.className = 'absolute px-3 py-1 rounded-full bg-white/95 border-2 border-[#38BDF8] text-[#1E3A5F] font-extrabold text-[11px] shadow whitespace-nowrap -translate-x-1/2 -translate-y-1/2';
+            el.textContent = text;
+            document.getElementById('world-labels-layer').appendChild(el);
+            worldLabels.push({ obj3d, el, offsetY });
+        }
+
+        function updateWorldLabels() {
+            const v = new THREE.Vector3();
+            worldLabels.forEach(item => {
+                item.obj3d.getWorldPosition(v);
+                v.y += item.offsetY;
+                const dist = playerPos.distanceTo(v);
+                v.project(camera);
+                if (v.z > 1 || dist > 26) {
+                    item.el.style.display = 'none';
+                } else {
+                    item.el.style.display = 'block';
+                    item.el.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
+                    item.el.style.top = `${(-v.y * 0.5 + 0.5) * window.innerHeight}px`;
+                }
+            });
+        }
+
+        // Avatar Manusia 3D Berbutir
+        function buildPlayerAvatar() {
+            if (playerGroup) scene.remove(playerGroup);
+            playerGroup = new THREE.Group();
+            playerGroup.position.copy(playerPos);
+
+            const suitMat = new THREE.MeshStandardMaterial({ color: gameState.suitColor, roughness: 0.35 });
+            const coatMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.45 });
+            const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1E3A5F, roughness: 0.5 });
+            const shoeMat = new THREE.MeshStandardMaterial({ color: gameState.suitColor, roughness: 0.3 });
+
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.05, 22), coatMat);
+            torso.scale.set(1.18, 1, 0.72);
+            torso.position.y = 1.38;
+            torso.castShadow = true;
+            playerGroup.add(torso);
+
+            const innerShirt = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 1.02, 16), suitMat);
+            innerShirt.position.set(0, 1.39, 0.14);
+            playerGroup.add(innerShirt);
+
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.18, 14), skinMat);
+            neck.position.y = 1.98;
+            playerGroup.add(neck);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 24), skinMat);
+            head.scale.set(0.95, 1.08, 0.98);
+            head.position.y = 2.34;
+            head.castShadow = true;
+            playerGroup.add(head);
+
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+            const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), eyeMat);
+            eyeL.position.set(-0.11, 2.37, 0.29);
+            const eyeR = eyeL.clone();
+            eyeR.position.x = 0.11;
+            playerGroup.add(eyeL, eyeR);
+
+            if (gameState.avatarStyle === 'hijab') {
+                const hijabHead = new THREE.Mesh(new THREE.SphereGeometry(0.355, 24, 24), suitMat);
+                hijabHead.scale.set(1.0, 1.12, 1.05);
+                hijabHead.position.set(0, 2.35, -0.02);
+                const hijabDrape = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.55, 20), suitMat);
+                hijabDrape.position.set(0, 1.95, 0.02);
+                playerGroup.add(hijabHead, hijabDrape);
+            } else if (gameState.avatarStyle === 'girl') {
+                const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.34, 22, 18, 0, Math.PI * 2, 0, Math.PI * 0.58), new THREE.MeshStandardMaterial({ color: 0x3b1d0e }));
+                hairTop.position.set(0, 2.38, -0.02);
+                const ponytail = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.55, 14), new THREE.MeshStandardMaterial({ color: 0x3b1d0e }));
+                ponytail.position.set(0, 2.22, -0.34);
+                ponytail.rotation.x = 0.35;
+                playerGroup.add(hairTop, ponytail);
+            } else {
+                const boyHair = new THREE.Mesh(new THREE.SphereGeometry(0.34, 22, 18, 0, Math.PI * 2, 0, Math.PI * 0.52), new THREE.MeshStandardMaterial({ color: 0x1e1b18 }));
+                boyHair.position.set(0, 2.39, -0.01);
+                playerGroup.add(boyHair);
+            }
+
+            leftArm = new THREE.Group();
+            leftArm.position.set(-0.42, 1.82, 0);
+            const lSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.08, 0.78, 14), coatMat);
+            lSleeve.position.y = -0.38;
+            const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), skinMat);
+            lHand.position.y = -0.82;
+            leftArm.add(lSleeve, lHand);
+
+            rightArm = new THREE.Group();
+            rightArm.position.set(0.42, 1.82, 0);
+            rightArm.add(lSleeve.clone(), lHand.clone());
+
+            leftLeg = new THREE.Group();
+            leftLeg.position.set(-0.17, 0.88, 0);
+            const lThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.095, 0.82, 16), pantsMat);
+            lThigh.position.y = -0.41;
+            const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.35), shoeMat);
+            lShoe.position.set(0, -0.81, 0.05);
+            leftLeg.add(lThigh, lShoe);
+
+            rightLeg = new THREE.Group();
+            rightLeg.position.set(0.17, 0.88, 0);
+            rightLeg.add(lThigh.clone(), lShoe.clone());
+
+            playerGroup.add(leftArm, rightArm, leftLeg, rightLeg);
+            scene.add(playerGroup);
+        }
+
+        // =========================================================================
+        // 4. KAWALAN AVATAR, PINTU KACA AUTOMATIK & PELAN MINI MAP
+        // =========================================================================
+        function setupInputListeners() {
+            window.addEventListener('keydown', e => {
+                keysPressed[e.code] = true;
+                if (e.code === 'Space' && gameState.started && !isAnyModalOpen()) playerJump();
+                if (e.code === 'KeyE' && gameState.started && !isAnyModalOpen()) triggerNearestInteraction();
+            });
+            window.addEventListener('keyup', e => { keysPressed[e.code] = false; });
+
+            const canvas = document.getElementById('game-canvas');
+            let downPos = { x: 0, y: 0 };
+            canvas.addEventListener('mousedown', e => {
+                isDraggingCam = true;
+                prevMouse = { x: e.clientX, y: e.clientY };
+                downPos = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('mouseup', e => {
+                const movedDist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+                if (isDraggingCam && movedDist < 6 && gameState.started && !isAnyModalOpen()) {
+                    handleWorldObjectClick(e.clientX, e.clientY);
+                }
+                isDraggingCam = false;
+            });
+            window.addEventListener('mousemove', e => {
+                if (!isDraggingCam) {
+                    if (gameState.started && !isAnyModalOpen()) updateWorldHoverCursor(e.clientX, e.clientY);
+                    return;
+                }
+                camYaw -= (e.clientX - prevMouse.x) * 0.006;
+                camPitch = Math.max(0.12, Math.min(0.85, camPitch + (e.clientY - prevMouse.y) * 0.005));
+                prevMouse = { x: e.clientX, y: e.clientY };
+            });
+
+            const joyZone = document.getElementById('joystick-zone');
+            const joyKnob = document.getElementById('joystick-knob');
+            joyZone.addEventListener('touchmove', e => {
+                e.preventDefault();
+                const rect = joyZone.getBoundingClientRect();
+                const touch = e.touches[0];
+                const dx = touch.clientX - (rect.left + rect.width / 2);
+                const dy = touch.clientY - (rect.top + rect.height / 2);
+                const dist = Math.min(36, Math.hypot(dx, dy));
+                const ang = Math.atan2(dy, dx);
+                joyKnob.style.transform = `translate(${Math.cos(ang) * dist}px, ${Math.sin(ang) * dist}px)`;
+                joyVector.x = (Math.cos(ang) * dist) / 36;
+                joyVector.y = (Math.sin(ang) * dist) / 36;
+            }, { passive: false });
+            joyZone.addEventListener('touchend', () => {
+                joyKnob.style.transform = 'translate(0px, 0px)';
+                joyVector = { x: 0, y: 0 };
+            });
+        }
+
+        function playerJump() {
+            if (isGrounded) {
+                playerVelY = 0.24;
+                isGrounded = false;
+                playLabSfx('footstep');
+            }
+        }
+
+        function isAnyModalOpen() {
+            const ids = ['inspect-modal', 'experiment-modal', 'quiz-modal', 'result-modal', 'howto-modal', 'audio-modal', 'mission-modal'];
+            return ids.some(id => !document.getElementById(id).classList.contains('hidden'));
+        }
+
+        function updateSlidingDoors() {
+            slidingDoors.forEach(door => {
+                const dist = playerPos.distanceTo(door.pos);
+                const shouldOpen = dist < 4.5;
+                if (shouldOpen && !door.wasOpen) {
+                    playLabSfx('door');
+                }
+                door.wasOpen = shouldOpen;
+                const target = shouldOpen ? 1 : 0;
+                door.openProgress += (target - door.openProgress) * 0.14;
+                door.leafL.position.x = -1.08 - door.openProgress * 1.45;
+                door.leafR.position.x = 1.08 + door.openProgress * 1.45;
+            });
+        }
+
+        function updatePlayerMovement(time) {
+            if (!gameState.started) {
+                camYaw += 0.0025;
+                camera.position.set(Math.sin(camYaw) * 24, 12, Math.cos(camYaw) * 24 - 12);
+                camera.lookAt(0, 2, -18);
+                return;
+            }
+
+            let moveForward = 0;
+            let moveRight = 0;
+            if (!isAnyModalOpen()) {
+                if (keysPressed['KeyW'] || keysPressed['ArrowUp']) moveForward += 1;
+                if (keysPressed['KeyS'] || keysPressed['ArrowDown']) moveForward -= 1;
+                if (keysPressed['KeyD'] || keysPressed['ArrowRight']) moveRight += 1;
+                if (keysPressed['KeyA'] || keysPressed['ArrowLeft']) moveRight -= 1;
+                moveForward -= joyVector.y;
+                moveRight += joyVector.x;
+            }
+
+            const isMoving = Math.hypot(moveForward, moveRight) > 0.05;
+            if (isMoving) {
+                const inputAngle = Math.atan2(moveRight, moveForward);
+                const targetYaw = camYaw + Math.PI + inputAngle;
+                playerYaw = targetYaw;
+                const speed = 0.23;
+                const nextX = playerPos.x + Math.sin(targetYaw) * speed;
+                const nextZ = playerPos.z + Math.cos(targetYaw) * speed;
+
+                if (!checkCollision(nextX, playerPos.z)) playerPos.x = nextX;
+                if (!checkCollision(playerPos.x, nextZ)) playerPos.z = nextZ;
+
+                const swing = Math.sin(time * 0.015) * 0.65;
+                leftLeg.rotation.x = swing;
+                rightLeg.rotation.x = -swing;
+                leftArm.rotation.x = -swing * 0.8;
+                rightArm.rotation.x = swing * 0.8;
+
+                if (isGrounded && time - lastStepTime > 340) {
+                    playLabSfx('footstep');
+                    lastStepTime = time;
+                }
+            } else {
+                leftLeg.rotation.x *= 0.8;
+                rightLeg.rotation.x *= 0.8;
+                leftArm.rotation.x *= 0.8;
+                rightArm.rotation.x *= 0.8;
+            }
+
+            playerPos.y += playerVelY;
+            playerVelY -= 0.013;
+            if (playerPos.y <= 0) {
+                playerPos.y = 0;
+                playerVelY = 0;
+                isGrounded = true;
+            }
+
+            playerGroup.position.copy(playerPos);
+            playerGroup.rotation.y = playerYaw;
+
+            const camDist = 6.8;
+            const camX = playerPos.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+            const camY = playerPos.y + 2.1 + Math.sin(camPitch) * camDist;
+            const camZ = playerPos.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+            camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.16);
+            camera.lookAt(playerPos.x, playerPos.y + 1.75, playerPos.z);
+
+            updateSlidingDoors();
+            updateCurrentZoneHUD();
+            checkNearestInteractable();
+            drawMiniMap();
+        }
+
+        function checkCollision(x, z) {
+            if (x < -34.5 || x > 34.5 || z < -64.5 || z > 34.5) return true;
+            for (const c of colliders) {
+                if (x > c.minX && x < c.maxX && z > c.minZ && z < c.maxZ) return true;
+            }
+            return false;
+        }
+
+        function updateCurrentZoneHUD() {
+            const zEl = document.getElementById('hud-zone-name');
+            if (playerPos.z > 16) {
+                zEl.textContent = "Lobi Utama Pusat Penyelidikan";
+            } else if (playerPos.x >= -6 && playerPos.x <= 6) {
+                zEl.textContent = "Koridor Utama Berdinding Kaca";
+            } else if (playerPos.x < -6) {
+                if (playerPos.z > -4.5) zEl.textContent = "Bilik 01: Makmal Kaca Silika Terlakur";
+                else if (playerPos.z > -25.0) zEl.textContent = "Bilik 02: Makmal Kaca Soda Kapur";
+                else if (playerPos.z > -45.5) zEl.textContent = "Bilik 03: Makmal Kaca Borosilikat";
+                else zEl.textContent = "Bilik 04: Makmal Kaca Plumbum";
+            } else {
+                if (playerPos.z > -4.5) zEl.textContent = "Bilik 05: Makmal Seramik";
+                else if (playerPos.z > -25.0) zEl.textContent = "Bilik 06: Makmal Eksperimen Maya";
+                else if (playerPos.z > -45.5) zEl.textContent = "Bilik 07: Galeri Aplikasi Harian";
+                else zEl.textContent = "Bilik 08: Arena Kuiz Akhir";
+            }
+        }
+
+        function handleWorldObjectClick(clientX, clientY) {
+            mouseNDC.x = (clientX / window.innerWidth) * 2 - 1;
+            mouseNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouseNDC, camera);
+            const hits = raycaster.intersectObjects(clickableMeshes, false);
+            if (hits.length > 0 && hits[0].object.userData.stationKey) {
+                playLabSfx('beep');
+                openStationInspect(hits[0].object.userData.stationKey);
+            }
+        }
+
+        function updateWorldHoverCursor(clientX, clientY) {
+            mouseNDC.x = (clientX / window.innerWidth) * 2 - 1;
+            mouseNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouseNDC, camera);
+            const hits = raycaster.intersectObjects(clickableMeshes, false);
+            document.getElementById('game-canvas').style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+        }
+
+        function checkNearestInteractable() {
+            let best = null;
+            let minDist = Infinity;
+            interactables.forEach(item => {
+                const d = playerPos.distanceTo(item.pos);
+                const isNear = d < item.radius;
+                if (item.halo) {
+                    item.halo.material.opacity = isNear ? 0.75 : 0.22;
+                    item.halo.scale.setScalar(isNear ? 1.12 + Math.sin(Date.now() * 0.008) * 0.05 : 1.0);
+                }
+                if (isNear && d < minDist) {
+                    minDist = d;
+                    best = item;
+                }
+            });
+            nearestInteractable = best;
+            const btn = document.getElementById('interact-prompt-btn');
+            if (best) {
+                btn.classList.remove('hidden');
+                document.getElementById('interact-target-label').textContent = best.label;
+            } else {
+                btn.classList.add('hidden');
+            }
+        }
+
+        function triggerNearestInteraction() {
+            if (!nearestInteractable) return;
+            playLabSfx('beep');
+            if (nearestInteractable.type === 'station') {
+                openStationInspect(nearestInteractable.key);
+            } else if (nearestInteractable.type === 'experiment') {
+                openExperimentModal();
+            } else if (nearestInteractable.type === 'final_quiz') {
+                openFinalQuizModal();
+            }
+        }
+
+        function teleportToZone(zone) {
+            if (zone === 'lobby') playerPos.set(0, 0, 24);
+            else if (zone === 'corridor1') playerPos.set(0, 0, 5.75);
+            else if (zone === 'corridor2') playerPos.set(0, 0, -14.75);
+            playLabSfx('beep');
+        }
+
+        // Pelan Lantai Sebenar 8 Bilik + Koridor + Lobi pada Mini Map
+        function drawMiniMap() {
+            const c = document.getElementById('minimap-canvas');
+            if (!c) return;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, 136, 164);
+
+            // Lobi Utama (Bawah)
+            ctx.fillStyle = '#38BDF8';
+            ctx.fillRect(8, 128, 120, 28);
+
+            // Koridor Utama (Tengah)
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(58, 8, 20, 120);
+
+            // 4 Bilik Kiri (01 - 04)
+            const leftCols = ['#38BDF8', '#34D399', '#A78BFA', '#FBBF24'];
+            leftCols.forEach((col, i) => {
+                ctx.fillStyle = col;
+                ctx.fillRect(8, 98 - i * 30, 48, 27);
+            });
+
+            // 4 Bilik Kanan (05 - 08)
+            const rightCols = ['#FB923C', '#22D3EE', '#34D399', '#F472B6'];
+            rightCols.forEach((col, i) => {
+                ctx.fillStyle = col;
+                ctx.fillRect(80, 98 - i * 30, 48, 27);
+            });
+
+            // Kedudukan Avatar Pemain
+            const mx = ((playerPos.x + 36) / 72) * 136;
+            const mz = ((playerPos.z + 66) / 102) * 164;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(mx, mz, 5.5, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#1E3A5F'; ctx.lineWidth = 2; ctx.stroke();
+        }
+
+        function animateLoop(time = 0) {
+            requestAnimationFrame(animateLoop);
+            animatedProps.forEach(p => {
+                if (p.rot) p.mesh.rotation.y += p.rot;
+                if (p.bob) p.mesh.position.y = p.baseY + Math.sin(time * 0.003) * p.bob;
+            });
+            updatePlayerMovement(time);
+            updateWorldLabels();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // =========================================================================
+        // 5. PAPARAN PEMERIKSAAN OBJEK 3D (360° & ZUM) + KUIZ BILIK
+        // =========================================================================
+        let inspectRenderer, inspectScene, inspectCamera, inspectPivot;
+        let inspectAutoSpin = true;
+        let currentStationShuffledQuiz = [];
+
+        function openStationInspect(stationKey) {
+            currentInspectKey = stationKey;
+            stationAnswered = [false, false];
+            const st = LEARNING_STATIONS[stationKey];
+
+            const header = document.getElementById('inspect-header');
+            header.className = `px-5 py-3.5 bg-gradient-to-r ${st.headerGrad} text-white flex items-center justify-between`;
+            document.getElementById('inspect-category-badge').textContent = st.category;
+            document.getElementById('inspect-title').textContent = st.title;
+            document.getElementById('inspect-subtitle').textContent = st.speech;
+            document.getElementById('inspect-comp').innerHTML = st.comp.map(i => `<li>${i}</li>`).join('');
+            document.getElementById('inspect-props').innerHTML = st.props.map(i => `<li>${i}</li>`).join('');
+            document.getElementById('inspect-apps').textContent = `Aplikasi: ${st.apps}`;
+            document.getElementById('inspect-justify').textContent = `Kewajaran: ${st.justify}`;
+
+            const btnPalettes = [
+                'bg-sky-50 hover:bg-sky-100 border-sky-300',
+                'bg-purple-50 hover:bg-purple-100 border-purple-300',
+                'bg-pink-50 hover:bg-pink-100 border-pink-300',
+                'bg-amber-50 hover:bg-amber-100 border-amber-300'
+            ];
+
+            currentStationShuffledQuiz = st.quiz.map(qObj => {
+                const shuffled = qObj.options.map((text, idx) => ({ text, isCorrect: idx === qObj.ans }))
+                    .sort(() => Math.random() - 0.5);
+                return { ...qObj, shuffled };
+            });
+
+            const badge = document.getElementById('station-quiz-badge');
+            badge.textContent = gameState.crystals[st.crystalIndex] ? "Kristal Diperoleh ✓" : "Jawab 2 Soalan untuk Kristal";
+
+            document.getElementById('station-quiz-list').innerHTML = currentStationShuffledQuiz.map((qItem, qIdx) => `
+                <div class="bg-white p-3 rounded-2xl border-2 border-[#38BDF8] shadow-sm">
+                    <p class="text-xs font-extrabold text-[#1E3A5F] mb-2">${qIdx + 1}. ${qItem.q}</p>
+                    <div class="space-y-1.5">
+                        ${qItem.shuffled.map((opt, oIdx) => `
+                            <button onclick="checkStationAnswer(${qIdx}, ${oIdx}, this)"
+                                class="w-full p-2 rounded-xl ${btnPalettes[oIdx % 4]} border-2 text-left text-xs font-bold text-[#1E3A5F] transition cursor-pointer">
+                                <span class="inline-block w-5 h-5 rounded-full bg-white text-center mr-1.5 font-extrabold shadow-sm">${String.fromCharCode(65 + oIdx)}</span>
+                                ${opt.text}
+                            </button>
+                        `).join('')}
+                    </div>
+                    <p id="station-fb-${qIdx}" class="hidden text-[11px] font-bold mt-2"></p>
+                </div>
+            `).join('');
+
+            openModal('inspect-modal');
+            initInspect3DViewer(st.modelType);
+        }
+
+        function checkStationAnswer(qIdx, oIdx, btnEl) {
+            const st = LEARNING_STATIONS[currentInspectKey];
+            const qItem = currentStationShuffledQuiz[qIdx];
+            const chosen = qItem.shuffled[oIdx];
+            const fb = document.getElementById(`station-fb-${qIdx}`);
+            fb.classList.remove('hidden');
+
+            if (chosen.isCorrect) {
+                btnEl.className = "w-full p-2 rounded-xl bg-emerald-500 border-2 border-emerald-700 text-left text-xs font-extrabold text-white cursor-pointer";
+                fb.className = "text-[11px] font-bold mt-2 text-emerald-700 block";
+                fb.textContent = `Tahniah! Jawapan anda tepat! ${qItem.exp}`;
+                stationAnswered[qIdx] = true;
+                playLabSfx('beep');
+
+                if (stationAnswered[0] && stationAnswered[1] && !gameState.crystals[st.crystalIndex]) {
+                    awardCrystal(st.crystalIndex);
+                    document.getElementById('station-quiz-badge').textContent = "Kristal Diperoleh ✓";
+                }
+            } else {
+                btnEl.className = "w-full p-2 rounded-xl bg-rose-100 border-2 border-rose-400 text-left text-xs font-bold text-rose-800 cursor-pointer";
+                fb.className = "text-[11px] font-bold mt-2 text-rose-600 block";
+                fb.textContent = "Cuba lagi! Fikirkan ciri-ciri bahan yang telah anda pelajari.";
+                playLabSfx('wrong');
+            }
+        }
+
+        function closeInspectModal() {
+            closeModal('inspect-modal');
+        }
+
+        function initInspect3DViewer(modelType) {
+            const canvas = document.getElementById('inspect-3d-canvas');
+            const w = canvas.clientWidth || 340;
+            const h = canvas.clientHeight || 250;
+
+            if (!inspectRenderer) {
+                inspectRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+                inspectScene = new THREE.Scene();
+                inspectCamera = new THREE.PerspectiveCamera(45, w / h, 0.1, 50);
+                inspectCamera.position.set(0, 1.3, 3.2);
+                inspectCamera.lookAt(0, 0.7, 0);
+
+                inspectScene.add(new THREE.AmbientLight(0xffffff, 1.0));
+                const d1 = new THREE.DirectionalLight(0xffffff, 0.9);
+                d1.position.set(3, 5, 4);
+                inspectScene.add(d1);
+
+                let drag = false, px = 0, py = 0;
+                canvas.addEventListener('mousedown', e => { drag = true; px = e.clientX; py = e.clientY; });
+                window.addEventListener('mouseup', () => { drag = false; });
+                window.addEventListener('mousemove', e => {
+                    if (!drag || !inspectPivot) return;
+                    inspectPivot.rotation.y += (e.clientX - px) * 0.015;
+                    inspectPivot.rotation.x = Math.max(-0.6, Math.min(0.6, inspectPivot.rotation.x + (e.clientY - py) * 0.01));
+                    px = e.clientX; py = e.clientY;
+                });
+                canvas.addEventListener('wheel', e => {
+                    e.preventDefault();
+                    inspectCamera.position.z = Math.max(1.8, Math.min(5.2, inspectCamera.position.z + e.deltaY * 0.002));
+                }, { passive: false });
+
+                function renderInspect() {
+                    requestAnimationFrame(renderInspect);
+                    if (!document.getElementById('inspect-modal').classList.contains('hidden')) {
+                        if (inspectPivot && !drag && inspectAutoSpin) inspectPivot.rotation.y += 0.008;
+                        inspectRenderer.render(inspectScene, inspectCamera);
+                    }
+                }
+                renderInspect();
+            }
+
+            inspectRenderer.setSize(w, h);
+            inspectCamera.aspect = w / h;
+            inspectCamera.updateProjectionMatrix();
+
+            if (inspectPivot) inspectScene.remove(inspectPivot);
+            inspectPivot = buildDetailedLearningModel(modelType);
+            inspectScene.add(inspectPivot);
+        }
+
+        function toggleInspectSpin() {
+            inspectAutoSpin = !inspectAutoSpin;
+            playLabSfx('beep');
+        }
+
+        function zoomInspectViewer(delta) {
+            if (!inspectCamera) return;
+            inspectCamera.position.z = Math.max(1.7, Math.min(5.2, inspectCamera.position.z + delta));
+        }
+
+        function resetInspectViewer() {
+            if (!inspectCamera || !inspectPivot) return;
+            inspectCamera.position.set(0, 1.3, 3.2);
+            inspectPivot.rotation.set(0, 0, 0);
+            inspectAutoSpin = true;
+            playLabSfx('beep');
+        }
+
+        // =========================================================================
+        // 6. BILIK 06: MAKMAL EKSPERIMEN MAYA INTERAKTIF (SIMULASI)
+        // =========================================================================
+        function openExperimentModal() {
+            openModal('experiment-modal');
+            switchExperimentTab(1);
+        }
+
+        function switchExperimentTab(tab) {
+            for (let i = 1; i <= 4; i++) {
+                const el = document.getElementById(`exp-tab-${i}`);
+                el.className = (i === tab)
+                    ? "px-3.5 py-2 rounded-full bg-[#1E3A5F] text-white text-xs font-extrabold cursor-pointer"
+                    : "px-3.5 py-2 rounded-full bg-sky-100 text-[#1E3A5F] text-xs font-extrabold cursor-pointer";
+            }
+            const box = document.getElementById('experiment-content');
+            if (tab === 1) {
+                box.innerHTML = `
+                    <div class="text-xs font-extrabold text-sky-800 uppercase mb-1">Simulasi 1 • Ketahanan Perubahan Suhu (Kejutan Haba)</div>
+                    <p class="text-xs font-bold text-slate-700 mb-3">Bandingkan kesan menuang air mendidih ke dalam bekas kaca yang sejuk:</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                        <button onclick="runThermalSim('soda')" class="p-3 rounded-2xl bg-white border-2 border-[#34D399] text-left cursor-pointer hover:bg-emerald-50">
+                            <div class="font-extrabold text-sm text-[#1E3A5F]">🍾 Uji Kaca Soda Kapur</div>
+                            <div class="text-xs text-slate-600">Klik untuk panaskan secara mendadak</div>
+                        </button>
+                        <button onclick="runThermalSim('boro')" class="p-3 rounded-2xl bg-white border-2 border-[#A78BFA] text-left cursor-pointer hover:bg-purple-50">
+                            <div class="font-extrabold text-sm text-[#1E3A5F]">⚗️ Uji Kaca Borosilikat</div>
+                            <div class="text-xs text-slate-600">Klik untuk panaskan secara mendadak</div>
+                        </button>
+                    </div>
+                    <div id="thermal-sim-result" class="p-3 rounded-xl bg-white border border-sky-200 text-xs font-bold text-[#1E3A5F]">
+                        Pilih satu jenis kaca di atas untuk menjalankan simulasi pemanasan.
+                    </div>`;
+            } else if (tab === 2) {
+                box.innerHTML = `
+                    <div class="text-xs font-extrabold text-amber-800 uppercase mb-1">Simulasi 2 • Pembiasan Cahaya oleh Prisma Kaca Plumbum</div>
+                    <p class="text-xs font-bold text-slate-700 mb-3">Halakan alur cahaya putih ke arah prisma kaca plumbum (indeks biasan tinggi):</p>
+                    <button onclick="runPrismSim()" class="px-5 py-2.5 rounded-full bg-[#FBBF24] text-[#1E3A5F] text-xs font-extrabold shadow cursor-pointer mb-3">🔦 Pancarkan Cahaya Putih</button>
+                    <div id="prism-sim-result" class="p-3 rounded-xl bg-white border border-amber-200 text-xs font-bold text-[#1E3A5F]">
+                        Menunggu pancaran cahaya ke prisma...
+                    </div>`;
+            } else if (tab === 3) {
+                box.innerHTML = `
+                    <div class="text-xs font-extrabold text-orange-800 uppercase mb-1">Simulasi 3 • Penghasilan Pasu Seramik</div>
+                    <p class="text-xs font-bold text-slate-700 mb-3">Klik mengikut urutan proses pembuatan seramik daripada tanah liat (aluminium silikat):</p>
+                    <div class="flex flex-wrap gap-2 mb-3">
+                        <button onclick="runCeramicStep(1)" class="px-3 py-1.5 rounded-full bg-orange-200 text-orange-950 text-xs font-extrabold cursor-pointer">1. Bentuk Tanah Liat</button>
+                        <button onclick="runCeramicStep(2)" class="px-3 py-1.5 rounded-full bg-amber-200 text-amber-950 text-xs font-extrabold cursor-pointer">2. Keringkan</button>
+                        <button onclick="runCeramicStep(3)" class="px-3 py-1.5 rounded-full bg-rose-200 text-rose-950 text-xs font-extrabold cursor-pointer">3. Bakar dalam Relau Suhu Tinggi</button>
+                    </div>
+                    <div id="ceramic-sim-result" class="p-3 rounded-xl bg-white border border-orange-200 text-xs font-bold text-[#1E3A5F]">
+                        Mulakan langkah pertama penghasilan seramik.
+                    </div>`;
+            } else {
+                box.innerHTML = `
+                    <div class="text-xs font-extrabold text-emerald-800 uppercase mb-1">Simulasi 4 • Ujian Pemilihan Bahan Saintifik</div>
+                    <p class="text-xs font-bold text-slate-700 mb-2">Situasi: Anda perlu memilih bahan untuk membuat <strong>kelalang memanaskan asid di makmal</strong>. Manakah paling sesuai?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+                        <button onclick="runMaterialChoice('soda')" class="p-2.5 rounded-xl bg-white border-2 border-slate-200 text-xs font-extrabold cursor-pointer">Kaca Soda Kapur</button>
+                        <button onclick="runMaterialChoice('boro')" class="p-2.5 rounded-xl bg-white border-2 border-slate-200 text-xs font-extrabold cursor-pointer">Kaca Borosilikat</button>
+                        <button onclick="runMaterialChoice('lead')" class="p-2.5 rounded-xl bg-white border-2 border-slate-200 text-xs font-extrabold cursor-pointer">Kaca Plumbum</button>
+                    </div>
+                    <div id="mat-choice-result" class="p-3 rounded-xl bg-white border border-emerald-200 text-xs font-bold text-[#1E3A5F]">
+                        Pilih bahan yang paling tepat untuk memperoleh Kristal Eksperimen!
+                    </div>`;
+            }
+        }
+
+        function runThermalSim(type) {
+            playLabSfx('bubble');
+            const res = document.getElementById('thermal-sim-result');
+            if (type === 'soda') {
+                res.innerHTML = "⚠️ <strong>Simulasi Kaca Soda Kapur:</strong> Pengembangan tidak sekata berlaku apabila terkena perubahan suhu mendadak, menyebabkan kaca berisiko tinggi untuk <strong>retak</strong>!";
+            } else {
+                res.innerHTML = "✅ <strong>Simulasi Kaca Borosilikat:</strong> Kehadiran boron oksida menjadikan kaca ini sangat tahan kejutan haba dan kekal utuh tanpa retak!";
+            }
+        }
+
+        function runPrismSim() {
+            playLabSfx('beep');
+            document.getElementById('prism-sim-result').innerHTML =
+                "🌈 <strong>Spektrum Warna Terhasil!</strong> Cahaya putih dibiaskan dan diuraikan kepada 7 warna pelangi (Merah, Jingga, Kuning, Hijau, Biru, Indigo, Ungu) kerana kaca plumbum mempunyai indeks biasan tinggi.";
+        }
+
+        function runCeramicStep(step) {
+            playLabSfx('bubble');
+            const res = document.getElementById('ceramic-sim-result');
+            if (step === 1) res.textContent = "Langkah 1: Tanah liat basah (aluminium silikat) dibentuk menjadi pasu di atas roda tembikar.";
+            else if (step === 2) res.textContent = "Langkah 2: Pasu dikeringkan untuk menyingkirkan kelembapan berlebihan sebelum dibakar.";
+            else res.textContent = "Langkah 3: Pembakaran pada suhu tinggi menghasilkan produk seramik yang keras, kuat dan tahan haba!";
+        }
+
+        function runMaterialChoice(choice) {
+            const res = document.getElementById('mat-choice-result');
+            if (choice === 'boro') {
+                playLabSfx('beep');
+                res.innerHTML = "🎉 <strong>Tepat Sekali!</strong> Kaca borosilikat sangat tahan terhadap haba dan lengai terhadap bahan kimia.";
+                awardCrystal(8);
+            } else {
+                playLabSfx('wrong');
+                res.innerHTML = "❌ Kurang tepat. Kaca tersebut tidak cukup tahan terhadap pemanasan terus bahan kimia di makmal.";
+            }
+        }
+
+        // =========================================================================
+        // 7. BILIK 08: ARENA KUIZ AKHIR (15 SOALAN • 150 MARKAH) & SIJIL
+        // =========================================================================
+        let finalQuizIdx = 0;
+        let finalQuizScore = 0;
+        let finalQuizCorrect = 0;
+        let finalQuizAttempted = false;
+        let currentFinalShuffled = [];
+
+        function openFinalQuizModal() {
+            finalQuizIdx = 0;
+            finalQuizScore = 0;
+            finalQuizCorrect = 0;
+            openModal('quiz-modal');
+            renderFinalQuestion();
+        }
+
+        function renderFinalQuestion() {
+            finalQuizAttempted = false;
+            const qObj = FINAL_QUIZ_QUESTIONS[finalQuizIdx];
+            document.getElementById('quiz-progress-label').textContent = `Soalan ${finalQuizIdx + 1} / ${FINAL_QUIZ_QUESTIONS.length}`;
+            document.getElementById('quiz-score-label').textContent = finalQuizScore;
+            document.getElementById('quiz-progress-bar').style.width = `${((finalQuizIdx + 1) / FINAL_QUIZ_QUESTIONS.length) * 100}%`;
+            document.getElementById('quiz-topic-tag').textContent = qObj.topic;
+            document.getElementById('quiz-question-text').textContent = qObj.q;
+            document.getElementById('quiz-feedback').classList.add('hidden');
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+
+            currentFinalShuffled = qObj.options.map((text, idx) => ({ text, isCorrect: idx === qObj.ans }))
+                .sort(() => Math.random() - 0.5);
+
+            document.getElementById('quiz-options-container').innerHTML = currentFinalShuffled.map((opt, idx) => `
+                <button onclick="answerFinalQuestion(${idx}, this)"
+                    class="w-full p-3 rounded-2xl bg-white hover:bg-sky-50 border-2 border-[#38BDF8] text-left text-xs sm:text-sm font-bold text-[#1E3A5F] transition cursor-pointer">
+                    <span class="inline-block w-6 h-6 rounded-full bg-sky-100 text-center mr-2 font-extrabold">${String.fromCharCode(65 + idx)}</span>
+                    ${opt.text}
+                </button>
+            `).join('');
+        }
+
+        function answerFinalQuestion(idx, btnEl) {
+            const qObj = FINAL_QUIZ_QUESTIONS[finalQuizIdx];
+            const chosen = currentFinalShuffled[idx];
+            const fb = document.getElementById('quiz-feedback');
+            fb.classList.remove('hidden');
+
+            if (chosen.isCorrect) {
+                btnEl.className = "w-full p-3 rounded-2xl bg-emerald-500 border-2 border-emerald-700 text-left text-xs sm:text-sm font-extrabold text-white cursor-pointer";
+                if (!finalQuizAttempted) {
+                    finalQuizScore += 10;
+                    finalQuizCorrect++;
+                    gameState.xp += 10;
+                    updateHUD();
+                }
+                document.getElementById('quiz-score-label').textContent = finalQuizScore;
+                fb.className = "p-3.5 rounded-2xl border-2 border-emerald-400 bg-emerald-50 text-emerald-800 text-xs sm:text-sm font-bold mb-3";
+                fb.textContent = `Tahniah! Jawapan anda tepat! ${qObj.exp}`;
+                document.getElementById('quiz-next-btn').classList.remove('hidden');
+                playLabSfx('beep');
+            } else {
+                finalQuizAttempted = true;
+                btnEl.className = "w-full p-3 rounded-2xl bg-rose-100 border-2 border-rose-400 text-left text-xs sm:text-sm font-bold text-rose-800 cursor-pointer";
+                fb.className = "p-3.5 rounded-2xl border-2 border-rose-400 bg-rose-50 text-rose-800 text-xs sm:text-sm font-bold mb-3";
+                fb.textContent = "Cuba lagi! Fikirkan ciri-ciri kaca atau seramik yang telah dipelajari.";
+                playLabSfx('wrong');
+            }
+        }
+
+        function nextFinalQuestion() {
+            finalQuizIdx++;
+            if (finalQuizIdx < FINAL_QUIZ_QUESTIONS.length) {
+                renderFinalQuestion();
+            } else {
+                closeModal('quiz-modal');
+                showFinalCertificate(finalQuizScore);
+            }
+        }
+
+        function showFinalCertificate(quizScoreOverride = null) {
+            const collectedCount = gameState.crystals.filter(Boolean).length;
+            const scoreVal = quizScoreOverride !== null ? quizScoreOverride : Math.round((collectedCount / 9) * 150);
+            const pct = Math.round((scoreVal / 150) * 100);
+            let rank = "Saintis Muda Dalam Latihan";
+            if (pct >= 80) rank = "🏆 Saintis Muda Cemerlang";
+            else if (pct >= 60) rank = "🌟 Saintis Muda Hebat";
+            else if (pct >= 40) rank = "🔬 Saintis Muda Berpotensi";
+
+            document.getElementById('cert-student-name').textContent = gameState.playerName;
+            document.getElementById('cert-rank-badge').textContent = rank;
+            document.getElementById('cert-score').textContent = `${scoreVal} / 150`;
+            document.getElementById('cert-percent').textContent = `${pct}%`;
+            document.getElementById('cert-crystals').textContent = `${collectedCount} / 9`;
+            document.getElementById('cert-date').textContent = new Date().toLocaleDateString('ms-MY');
+
+            openModal('result-modal');
+            launchConfetti();
+            playLabSfx('crystal');
+        }
+
+        // =========================================================================
+        // 8. SISTEM KRISTAL, UI & KONFETI
+        // =========================================================================
+        function awardCrystal(index) {
+            if (gameState.crystals[index]) return;
+            gameState.crystals[index] = true;
+            gameState.xp += 50;
+            gameState.coins += 20;
+            updateHUD();
+            playLabSfx('crystal');
+            launchConfetti();
+        }
+
+        function updateHUD() {
+            const count = gameState.crystals.filter(Boolean).length;
+            document.getElementById('hud-player-name').textContent = gameState.playerName;
+            document.getElementById('hud-xp').textContent = gameState.xp;
+            document.getElementById('hud-coins').textContent = gameState.coins;
+            document.getElementById('hud-crystal-count').textContent = `${count}/9`;
+            document.getElementById('hud-crystal-bar').style.width = `${(count / 9) * 100}%`;
+
+            const certBtn = document.getElementById('hud-cert-btn');
+            if (certBtn) {
+                if (count >= 8) certBtn.classList.remove('hidden');
+                else certBtn.classList.add('hidden');
+            }
+
+            const grid = document.getElementById('crystal-grid-list');
+            if (grid) {
+                grid.innerHTML = CRYSTAL_NAMES.map((name, i) => `
+                    <div class="p-2.5 rounded-2xl border-2 flex items-center gap-2.5 ${gameState.crystals[i] ? 'bg-emerald-50 border-emerald-400' : 'bg-slate-50 border-slate-200 opacity-65'}">
+                        <span class="text-xl">${gameState.crystals[i] ? '💎' : '🔒'}</span>
+                        <span class="text-xs font-extrabold text-[#1E3A5F]">${name}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function selectSuitColor(hex, btn) {
+            gameState.suitColor = hex;
+            document.querySelectorAll('#suit-color-picker button').forEach(b => b.className = b.className.replace('border-4 border-[#1E3A5F]', 'border-2 border-white'));
+            btn.className = btn.className.replace('border-2 border-white', 'border-4 border-[#1E3A5F]');
+        }
+
+        function selectAvatarStyle(style, btn) {
+            gameState.avatarStyle = style;
+            document.querySelectorAll('.avatar-opt').forEach(b => b.classList.replace('border-[#1E3A5F]', 'border-purple-200'));
+            btn.classList.replace('border-purple-200', 'border-[#1E3A5F]');
+            const icons = { boy: '🧑‍🔬', girl: '👩‍🔬', hijab: '🧕' };
+            document.getElementById('hud-avatar-icon').textContent = icons[style] || '🧑‍🔬';
+        }
+
+        function startGame() {
+            ensureAudioUnlocked();
+            const inputName = document.getElementById('player-name-input').value.trim();
+            gameState.playerName = inputName || "Saintis Muda";
+            gameState.started = true;
+            playerPos.set(0, 0, 24);
+            buildPlayerAvatar();
+            updateHUD();
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-hud').classList.remove('hidden');
+            playLabSfx('crystal');
+        }
+
+        function resetFullGame() {
+            gameState.xp = 0;
+            gameState.coins = 0;
+            gameState.crystals = new Array(9).fill(false);
+            playerPos.set(0, 0, 24);
+            updateHUD();
+            closeModal('result-modal');
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+            updateHUD();
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function launchConfetti() {
+            const c = document.getElementById('confetti-canvas');
+            c.width = window.innerWidth;
+            c.height = window.innerHeight;
+            const ctx = c.getContext('2d');
+            const cols = ['#38BDF8', '#A78BFA', '#F472B6', '#34D399', '#FBBF24', '#22D3EE'];
+            const pieces = Array.from({ length: 75 }, () => ({
+                x: Math.random() * c.width,
+                y: -20 - Math.random() * 150,
+                vy: 3 + Math.random() * 4,
+                vx: (Math.random() - 0.5) * 3,
+                size: 6 + Math.random() * 6,
+                color: cols[Math.floor(Math.random() * cols.length)]
+            }));
+            let frame = 0;
+            function step() {
+                ctx.clearRect(0, 0, c.width, c.height);
+                pieces.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(p.x, p.y, p.size, p.size);
+                });
+                frame++;
+                if (frame < 110) requestAnimationFrame(step);
+                else ctx.clearRect(0, 0, c.width, c.height);
+            }
+            step();
+        }
+
+        window.onload = function () {
+            initThreeScene();
+            updateHUD();
+        };
+    </script>
+</body>
+</html>
